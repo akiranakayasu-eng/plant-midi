@@ -201,6 +201,55 @@ static void humanize_is_deterministic_and_in_range(void)
     CHECK(notes > 1 && varied);
 }
 
+static void early_repeat_waits_while_target_pitch_is_still_present(void)
+{
+    pc_config settings = config();
+    pc_state state;
+    pc_event events[PC_MAX_EVENTS_PER_SAMPLE];
+
+    settings.hold_ms = TICK;
+    settings.min_repeat_ms = 6 * TICK;
+    state = pc_init(&settings);
+    calibrate(&state, 0);
+
+    CHECK(push(&state, BASELINE + DELTA, ready, events) == 2);
+    CHECK(push(&state, BASELINE, ready + TICK, events) == 2);
+    CHECK(push(&state, BASELINE + DELTA, ready + 2 * TICK, events) == 1);
+    CHECK(events[0].type == PC_CONTROL_CHANGE);
+    for (uint32_t tick = 3; tick < 6; ++tick)
+        CHECK(push(&state, BASELINE + DELTA, ready + tick * TICK, events) == 0);
+    CHECK(push(&state, BASELINE + DELTA, ready + 6 * TICK, events) == 1);
+    CHECK(events[0].type == PC_NOTE_ON && events[0].data1 == settings.root);
+    CHECK(push(&state, BASELINE + DELTA, ready + 7 * TICK, events) == 1);
+    CHECK(events[0].type == PC_NOTE_OFF);
+    CHECK(push(&state, BASELINE + DELTA, ready + 12 * TICK, events) == 0);
+}
+
+static void humanize_preserves_intensity_response(void)
+{
+    pc_config settings = config();
+    pc_state weak;
+    pc_state strong;
+    pc_event weak_events[PC_MAX_EVENTS_PER_SAMPLE];
+    pc_event strong_events[PC_MAX_EVENTS_PER_SAMPLE];
+
+    settings.humanize = true;
+    settings.min_velocity = 20;
+    settings.max_velocity = 100;
+    settings.range = 0;
+    weak = pc_init(&settings);
+    strong = pc_init(&settings);
+    calibrate(&weak, 0);
+    calibrate(&strong, 0);
+
+    CHECK(push(&weak, BASELINE + DELTA, ready, weak_events) == 2);
+    CHECK(push(&strong, BASELINE + 12 * DELTA, ready, strong_events) == 2);
+    CHECK(weak_events[0].type == PC_NOTE_ON && strong_events[0].type == PC_NOTE_ON);
+    CHECK(weak_events[0].data1 == strong_events[0].data1);
+    CHECK(weak_events[0].data2 >= 20 && weak_events[0].data2 <= 36);
+    CHECK(strong_events[0].data2 >= 90 && strong_events[0].data2 <= 100);
+}
+
 static void small_buffers_preserve_order_and_retry_note_off(void)
 {
     pc_config settings = config();
@@ -232,6 +281,8 @@ int main(void)
         notes_follow_the_selected_scale,
         note_hold_and_repeat_interval_are_enforced,
         humanize_is_deterministic_and_in_range,
+        early_repeat_waits_while_target_pitch_is_still_present,
+        humanize_preserves_intensity_response,
         small_buffers_preserve_order_and_retry_note_off
     };
     const size_t count = sizeof tests / sizeof tests[0];

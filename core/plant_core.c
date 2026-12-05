@@ -96,12 +96,17 @@ static uint8_t note_velocity(pc_state *state, uint8_t intensity)
     unsigned int offset = intensity * span / 127u;
 
     if (config->humanize) {
+        /* Jitter by up to one eighth of the configured velocity span. */
+        unsigned int radius = (span + 7u) / 8u;
+        unsigned int low = offset > radius ? offset - radius : 0;
+        unsigned int high = clamp(offset + radius, 0, span);
         uint32_t random = state->rng;
+
         random ^= random << 13;
         random ^= random >> 17;
         random ^= random << 5;
         state->rng = random;
-        offset = (unsigned int)(random % (span + 1u));
+        offset = low + (unsigned int)(random % (high - low + 1u));
     }
     return (uint8_t)(config->min_velocity + offset);
 }
@@ -156,9 +161,9 @@ size_t pc_push_sample(pc_state *state, uint16_t sample, uint32_t t_ms,
 
     if (count < max && state->active_note == NO_NOTE && state->pending_note != NO_NOTE) {
         uint8_t note = (uint8_t)state->pending_note;
-        state->pending_note = NO_NOTE;
         if (!state->note_seen[note] ||
             (uint32_t)(t_ms - state->last_note_on[note]) >= config->min_repeat_ms) {
+            state->pending_note = NO_NOTE;
             out_events[count++] = (pc_event){PC_NOTE_ON, config->channel, note, note_velocity(state, intensity)};
             state->active_note = note;
             state->active_since = t_ms;
