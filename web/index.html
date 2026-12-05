@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>plant-midi settings / 設定</title>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#555;--line:#999;--acc:#0a5c36;--card:#f3f3f3}
+:root[data-theme=dark]{--bg:#111;--fg:#f2f2f2;--mut:#bbb;--line:#888;--acc:#6be39a;--card:#222}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:860px;margin:0 auto;padding:12px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0 auto 0 0}
+button,select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-height:36px}
+button{cursor:pointer}
+section{background:var(--card);border-radius:8px;padding:10px;margin:10px 0}
+h2{font-size:16px;margin:0 0 6px}
+.row{display:grid;grid-template-columns:minmax(120px,220px) 1fr 80px;gap:8px;align-items:center;margin:4px 0}
+.row input[type=range]{padding:0;width:100%}
+.row input[type=number]{width:80px}
+.meter{height:16px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--acc)}
+#log{height:160px;overflow:auto;font:13px/1.4 ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px}
+@media(max-width:560px){.row{grid-template-columns:1fr 80px}.row>:first-child{grid-column:1/-1}}
+.note{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1 data-i="title">plant-midi 設定</h1>
+  <button id="lang" aria-label="language">EN</button>
+  <button id="theme" aria-label="theme">◐</button>
+</header>
+<p class="note" data-i="intro">Chrome / Edge で開き、MIDI の許可を出してください。設定は ch1 に送ります。</p>
+<section>
+  <h2 data-i="ports">ポート</h2>
+  <label><span data-i="in">入力</span> <select id="inSel"></select></label>
+  <label><span data-i="out">出力</span> <select id="outSel"></select></label>
+  <span id="status" class="note"></span>
+</section>
+<section>
+  <h2 data-i="monitor">モニター</h2>
+  <div class="row"><span>ch1 CC90 (<span data-i="plant">植物</span>)</span><div class="meter"><i id="m1"></i></div><span id="m1v">–</span></div>
+  <div class="row"><span>ch2 CC90 (<span data-i="light">光</span>)</span><div class="meter"><i id="m2"></i></div><span id="m2v">–</span></div>
+  <div id="log" aria-live="off"></div>
+</section>
+<section>
+  <h2 data-i="settings">設定</h2>
+  <div id="settings"></div>
+  <p class="note" data-i="calib">起動後約 90 秒は校正中で、MIDI は出ません。</p>
+</section>
+</main>
+<script src="midi-codec.js"></script>
+<script>
+const T={ja:{title:'plant-midi 設定',intro:'Chrome / Edge で開き、MIDI の許可を出してください。設定は ch1 に送ります。',ports:'ポート',in:'入力',out:'出力',monitor:'モニター',plant:'植物',light:'光',settings:'設定',calib:'起動後約 90 秒は校正中で、MIDI は出ません。',none:'(なし)',nomidi:'この環境では Web MIDI が使えません',ok:'接続できます'},
+ en:{title:'plant-midi settings',intro:'Open in Chrome or Edge and allow MIDI access. Settings are sent on channel 1.',ports:'Ports',in:'Input',out:'Output',monitor:'Monitor',plant:'Plant',light:'Light',settings:'Settings',calib:'For about 90 s after power-up the device calibrates and sends no MIDI.',none:'(none)',nomidi:'Web MIDI is not available here',ok:'Ready'}};
+let lang=localStorage.getItem('lang')||'ja', access=null, out=null, inp=null;
+const $=id=>document.getElementById(id), C=MidiCodec;
+function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[lang][e.dataset.i]);$('lang').textContent=lang==='ja'?'EN':'JA';buildSettings();refreshPorts()}
+$('lang').onclick=()=>{lang=lang==='ja'?'en':'ja';localStorage.setItem('lang',lang);applyLang()};
+$('theme').onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark';localStorage.setItem('theme',d.dataset.theme)};
+document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+const values={};
+function send(key,v){try{const m=C.encodeSetting(key,v);values[key]=v;if(out)out.send(m)}catch(e){$('status').textContent=e.message}}
+function buildSettings(){const box=$('settings');box.textContent='';C.SETTINGS.forEach(s=>{const v=key=>values[key]??s.def;
+ const row=document.createElement('div');row.className='row';const lab=document.createElement('label');lab.textContent=s[lang]+' (CC'+s.cc+')';
+ let ctl;
+ if(s.toggle){ctl=document.createElement('input');ctl.type='checkbox';ctl.checked=!!v(s.key);ctl.onchange=()=>send(s.key,ctl.checked?1:0)}
+ else if(s.scale){ctl=document.createElement('select');C.SCALES.forEach((n,i)=>ctl.add(new Option(n,i)));ctl.value=v(s.key);ctl.onchange=()=>send(s.key,+ctl.value)}
+ else{ctl=document.createElement('input');ctl.type='range';ctl.min=s.min;ctl.max=s.max;ctl.value=v(s.key)}
+ const num=document.createElement('input');num.type='number';num.min=s.min;num.max=s.max;num.value=v(s.key);
+ if(!s.toggle&&!s.scale){ctl.oninput=()=>{num.value=ctl.value;send(s.key,+ctl.value)};num.onchange=()=>{const n=Math.min(s.max,Math.max(s.min,Math.round(+num.value)));num.value=n;ctl.value=n;send(s.key,n)}}
+ else num.style.display='none';
+ row.append(lab,ctl,num);box.append(row)})}
+function log(t){const l=$('log');l.append(t+'\n');l.scrollTop=l.scrollHeight;while(l.childNodes.length>200)l.firstChild.remove()}
+function onMsg(e){const m=C.decode(Array.from(e.data));log(JSON.stringify(m));
+ if(m.type==='cc'&&m.cc===90&&(m.ch===1||m.ch===2)){$('m'+m.ch).style.width=(m.value/127*100)+'%';$('m'+m.ch+'v').textContent=m.value}}
+function fill(sel,ports,cur){sel.textContent='';sel.add(new Option(T[lang].none,''));ports.forEach(p=>sel.add(new Option(p.name,p.id)));if(cur)sel.value=cur.id}
+function refreshPorts(){if(!access)return;fill($('inSel'),[...access.inputs.values()],inp);fill($('outSel'),[...access.outputs.values()],out)}
+$('inSel').onchange=e=>{if(inp)inp.onmidimessage=null;inp=access.inputs.get(e.target.value)||null;if(inp)inp.onmidimessage=onMsg};
+$('outSel').onchange=e=>{out=access.outputs.get(e.target.value)||null};
+applyLang();
+if(!navigator.requestMIDIAccess)$('status').textContent=T[lang].nomidi;
+else navigator.requestMIDIAccess().then(a=>{access=a;a.onstatechange=refreshPorts;refreshPorts();$('status').textContent=T[lang].ok},e=>$('status').textContent=String(e));
+</script>
+</body>
+</html>
