@@ -6,7 +6,7 @@
 
 - 植物の既定チャンネルは ch1、光は ch2。どちらも設定 CC で ch1–16 に変更できる。チャンネル番号は 1 始まりで表記する。
 - 植物は Note On、Note Off、CC90 を出力する。CC90 は植物の強さを 0–127 で表し、0 が最小、127 が最大。
-- 光は選んだモードに応じて Note On / Note Off または Pitch Bend を出力する。Pitch Bend は 0–16383 の 14 ビット値で、8192 が中央。光のモードは本体側の設定で選ぶ。
+- 光は CC114 で選んだモードに応じて Note On / Note Off または Pitch Bend を出力する。Pitch Bend は 0–16383 の 14 ビット値で、8192 が中央。
 - Note On と Note Off のベロシティはともに 1–127。ノート終了には Note Off を送る。
 - 起動直後の約 90 秒は入力を校正する。この間は、植物と光のどちらからも MIDI メッセージを送らない。
 
@@ -28,9 +28,9 @@
 | 111 | ミュート | 0 = 解除、1 = 有効。有効化時に発音中のノートを終了し、その後は MIDI 出力を停止 | しない |
 | 112 | 植物の出力チャンネル | 1–16。既定値は 1 | する |
 | 113 | 光の出力チャンネル | 1–16。既定値は 2 | する |
-| 114 | 光の出力モード | 0 = Note、1 = Pitch Bend | する |
+| 114 | 光の出力モード | 0 = Note、1 = Pitch Bend。既定値は 0 | する |
 
-ベロシティの下限が上限を超える設定は無視する。ミュートは起動時に解除される。
+CC103 または CC104 を受信するたびに、新しい値と現在のもう一方の値を比較する。下限が上限を超える場合は受信した CC を無視し、現在の上下限を保持する。ミュートは起動時に解除される。
 
 ### スケール
 
@@ -58,7 +58,7 @@
 
 - Plant defaults to channel 1 and light to channel 2. Each is configurable with a settings CC from channel 1 through 16. Channel numbers are one-based.
 - Plant sends Note On, Note Off, and CC90. CC90 reports plant intensity on a scale of 0–127, with 0 lowest and 127 highest.
-- Light sends Note On / Note Off or Pitch Bend, depending on the selected device mode. Pitch Bend is a 14-bit value from 0 to 16383 with center at 8192.
+- Light sends Note On / Note Off or Pitch Bend, depending on the mode selected with CC114. Pitch Bend is a 14-bit value from 0 to 16383 with center at 8192.
 - Note On and Note Off both use velocities of 1–127. The device sends Note Off to end a note.
 - The device calibrates its inputs for about 90 seconds after startup. Neither plant nor light sends MIDI during calibration.
 
@@ -80,9 +80,9 @@ These Control Change messages are device-specific. The device always receives se
 | 111 | Mute | 0 = unmuted, 1 = muted. Engaging mute ends sounding notes and then suppresses MIDI output | No |
 | 112 | Plant output channel | 1–16. Defaults to 1 | Yes |
 | 113 | Light output channel | 1–16. Defaults to 2 | Yes |
-| 114 | Light output mode | 0 = Note, 1 = Pitch Bend | Yes |
+| 114 | Light output mode | 0 = Note, 1 = Pitch Bend. Defaults to 0 | Yes |
 
-The device ignores velocity settings that would put the minimum above the maximum. It starts unmuted.
+On receiving CC103 or CC104, the device compares the incoming value with the current value of the other bound. If the minimum would exceed the maximum, it ignores the incoming CC and retains both current bounds. The device starts unmuted.
 
 ### Scales
 
