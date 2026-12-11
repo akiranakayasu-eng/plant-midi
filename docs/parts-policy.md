@@ -49,7 +49,7 @@
 設計の決め（点検の推測をそのまま採用。試作で確かめる）:
 - touch16 の 16 本は第 4・5 群を避ける（ブートローダーの PA9・PA10・PB6・PB7 を空ける）。PA15 は固定の電位にする。
 - 保護は、コネクタ側に TVS、MCU の近くに直列抵抗の順。
-- plant の 1 MΩ は 499 kΩ ×2 の直列にする（1 本の短絡で上限が消えない）。電極側にも TVS を置く。TVS のリークは最大 10 nA なので、「直流を流さない」は「10 nA 以下」と書く。
+- plant は 1 MΩ ×2、touch は 330 kΩ ×2 の直列にする（1 本の短絡でも 10 µA 以下。499 kΩ ×2 は不十分だったので改めた。全体設計案 v0.1 を参照）。電極側にも TVS を置く。TVS のリークは最大 10 nA なので、「直流を流さない」は「10 nA 以下」と書く。
 - DC カットは 1 MΩ との組で決める（1〜10 nF で遮断 16〜160 Hz）。
 - VBUS の保護（TVS とヒューズ）は別部品。TPD4E05U06 の残り 2 チャンネルは CC1・CC2 に使える。
 - アナログ電源は、別 LDO でなく同じ 3.3 V からビーズと LC で分ける（VDDA ≥ VDD の順序を外さないため）。
@@ -111,7 +111,7 @@ Facts (sources: DS9826, AN4299):
 Design decisions (review guesses adopted as-is; to be confirmed on prototypes):
 - touch16's 16 pins avoid groups 4 and 5 (keeps the bootloader pins PA9, PA10, PB6, PB7 free). Tie PA15 to a fixed level.
 - Protection order: TVS at the connector, series resistor near the MCU.
-- plant's 1 MΩ is 2 × 499 kΩ in series (one shorted resistor does not remove the limit). Also a TVS on the electrode side. TVS leakage is up to 10 nA, so "no DC current" is stated as "10 nA or less".
+- plant uses 2 × 1 MΩ and touch 2 × 330 kΩ in series (10 µA or less even with one shorted; 2 × 499 kΩ was insufficient and is corrected; see unified design v0.1). Also a TVS on the electrode side. TVS leakage is up to 10 nA, so "no DC current" is stated as "10 nA or less".
 - The DC-blocking capacitor is chosen with the 1 MΩ (1–10 nF gives 16–160 Hz cutoff).
 - VBUS protection (TVS and fuse) is a separate part. The two spare channels of TPD4E05U06 can serve CC1 and CC2.
 - The analog supply is split from the same 3.3 V with a ferrite bead and LC, not a separate LDO (keeps VDDA ≥ VDD ordering).

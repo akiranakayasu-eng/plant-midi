@@ -2,7 +2,7 @@
 
 ## 日本語
 
-接触・非接触・空中操作を 1 台にまとめる全体設計案 v0（2026-12-11）。状態: 案。数値は未検証で、別スレッドの Fable チェックを通るまで確定しない。事実（出典あり）、推測、未調査を分けて書く。
+接触・非接触・空中操作を 1 台にまとめる全体設計案 v0.1（2026-12-11）。別スレッドの Fable 点検（USB-IF、Linux、TinyUSB、Microchip DS40001667E、ST DS13754、Infineon、NIME 2014、MaKey MaKey の回路図などを読んだ）の事実と計算の推測を、「点検の反映」に書いた。状態: 案。数値は未検証で、別スレッドの Fable チェックを通るまで確定しない。事実（出典あり）、推測、未調査を分けて書く。
 
 ### 1. 解釈と前提
 - 目的は、植物・触れる物・手の近づき・空中の動きを、1 つの機器で音楽の入力にすること。機能によっては複数機器でもよいが、可能なら 1 台にして切り替える（Akira さん 2026-12-11）。
@@ -13,13 +13,16 @@
 | 系統 | 例 | 何を測るか | 出典・注記 |
 | --- | --- | --- | --- |
 | 植物の生体電気 | Biotron、MIDI Sprout、Biodata MIDI、MidiLeaf | 植物の抵抗・容量・わずかな誘導。手の近づきにも反応 | [biotron-firmware](https://github.com/Playtronica/biotron-firmware)（「テルミンのように」と自己説明）、[MIDI Sprout](https://radio.wpsu.org/post/midi-sprout-helps-plants-play-music-0)、[MidiLeaf](https://github.com/rnd7/midileaf) |
-| 体を通る接触（導電式） | Playtron、Freqtric Drums | 触れた物・肌の導電。体が回路を閉じる | [物理のページ](https://help.playtronica.com/physics)、[Freqtric Drums](https://freqtric.com/papers/p12-baba.pdf)（皮膚抵抗・EDA、電流値は記載なし） |
+| 体を通る接触（導電式） | Playtron、Freqtric Drums | 触れた物・肌の導電。体が回路を閉じる | [安全ページ](https://help.playtronica.com/professionals/safety/)（「小さな電流を体に通す」、数値なし）、[接地のページ](https://help.playtronica.com/sound/grounding/)、[Freqtric Drums](https://freqtric.com/papers/p12-baba.pdf)（皮膚抵抗・EDA、電流値は記載なし） |
 | 容量式の接触 | Touch Board（MPR121 の 12 本） | 電極の容量変化 | [Touch Board](https://core-electronics.com.au/bare-conductive-touch-board-11865.html)（販売終了） |
-| 周波数掃引（接触の種類まで） | Touché | 周波数ごとの応答の形。植物にも使われた | [NIME 2014](https://nime.org/proc/nime2014_chonigman/)、[GitHub の例](https://github.com/sofian/touche) |
-| 近接の電界（空中） | MGC3130 | 1 送信・5 受信、感度 1 fF 未満、範囲 0〜15 cm（資料により 10 cm）、I2C、200 位置/秒 | [Microchip](https://www.microchip.com/en-us/products/touch-and-gesture/3d-gestures)（供給状況は未確認） |
-| 空中の距離 | VL53L5CX（ToF） | 8×8 ゾーン、各ゾーン最大約 4 m、最大 60 Hz、視野 63° | [ST の製品ページ](https://st.com/en/product/vl53l5cx.html) |
-| 空中のレーダー | BGT60TR13C（60 GHz） | 小型パッケージ、ジェスチャーが想定用途 | [RS の販売ページ](https://uk.rs-online.com/web/p/sensor-development-tools/2500908?gb=s)（Infineon の資料は未確認） |
-| 未調査 | Sensel、Ultraleap・Leap Motion、MaKey MaKey、超音波 | — | 次の段で調べる |
+| 周波数掃引（接触の種類まで） | Touché（Sato・Poupyrev・Harrison、CHI 2012。1 kHz〜3.5 MHz）。Arduino と受動部品で作った例（Honigman ほか、NIME 2014）、[GitHub の例](https://github.com/sofian/touche) | LC 共振回路と MHz 帯の応答の山の動き。NIME 2014 の例は植物（Cultivating Frequencies）にも使った | [NIME 2014](https://nime.org/proc/nime2014_chonigman/)（Touché 本体の論文は未読） |
+| 近接の電界（空中） | MGC3130 | 1 送信・5 受信、感度 1 fF 未満、範囲 0〜10 cm、搬送波 44〜115 kHz、I2C、200 位置/秒 | [Microchip](https://www.microchip.com/en-us/products/touch-and-gesture/3d-gestures)（製品ページは In Production と検索結果にある。在庫・納期は未確認） |
+| 空中の距離 | VL53L5CX（ToF） | 8×8 ゾーン、各ゾーン 2〜400 cm、最大 60 Hz、視野は対角 65° | [ST の製品ページ](https://st.com/en/product/vl53l5cx.html) |
+| 空中のレーダー | BGT60TR13C（60 GHz） | **製造終了**（Infineon のページ）。検出は 0.2 m 以上で手元の操作に向かない | 候補から外す。後継は未調査 |
+| 直流の高抵抗スイッチ | Makey Makey | 18 入力、22 MΩ のプルアップ（約 0.23 µA）、24 サンプルの窓 | sparkfun/MaKeyMaKey の回路図とファーム（SparkFun 版は販売終了） |
+| カメラ | Ultraleap（Leap Motion Controller 2） | 赤外線カメラで手の骨格、10〜110 cm | 製品ページ（計算は PC 側。自作の範囲外） |
+| 圧力の板 | Sensel Morph | 接触面の圧力分布 | 製造終了の告知（検索結果。公式ページ未読） |
+| 未調査 | 超音波 | — | 次の段で調べる |
 
 ### 3. 全体設計の提案: 共通の測り方で全部を扱う
 **共通の考え方（推測）**: 各入力に小さな正弦波を直列高抵抗越しに流し、返りの振幅と位相を同期検波（ロックイン）で読む。周波数を掃引すると、抵抗（触れる・植物）と容量（近づく手）が応答の形で分かれる（Touché と同じ系統）。1 つのフロントエンドで次を扱える。
@@ -49,6 +52,27 @@
 | BLE MIDI／Wi-Fi の OSC | 無線 | 遅延・安定性。MCU が違う | 将来。別の無線拡張で |
 推奨: USB MIDI 1.0 を土台に、MPE と複数の仮想ケーブルでモードを分け、設定は SysEx か CC、校正用に生データのチャンネルを足す。UMP（MIDI 2.0）は、USB の記述子で両対応にできるかを確かめたうえで足す。
 
+### 点検の反映（v0.1）
+事実（Fable 点検。出典は共有フォルダの点検結果ファイル）:
+1. Touché 本体は CHI 2012（LC 共振、MHz 帯）。NIME 2014 は別の例。本案の「高抵抗越しに 1〜100 kHz」とは回路も帯域も違うので、「Touché と同じ系統」は撤回する。
+2. BGT60TR13C は製造終了で、最小検出 0.2 m。MGC3130 は 0〜10 cm で搬送波 44〜115 kHz（本体の励起帯と重なる）。VL53L5CX は対角 65°。空中の第一候補は ToF（VL53L5CX）にする。
+3. F072 は DAC 出力 PA4 が ADC 入力と同じピンなので、16 本の直読みと DAC 励起は両立しない。外付けのマルチプレクサかバッファが要る。
+4. USB MIDI 2.0 は、代替設定 0 に MIDI 1.0（bcdMSC 0x0100）、代替設定 1 に 2.0（0x0200）を置く両対応を規格が求めている（3.1.1 節）。TinyUSB の master にその作りのドライバーがある（リリース版と F072 での動作は未確認）。Linux は既定で代替設定 1。Web MIDI は UMP 非対応なので、設定ページは代替設定 0 側で動かす。
+5. USB MIDI 1.0 の仮想ケーブルは 16 本まで。
+
+計算による推測（試作で確かめる）と、それに基づく設計の決め:
+- 高抵抗と線の容量は 1 次 RC なので、掃引しても情報は増えない。**周波数は 1〜3 点の I/Q で足りる**。10 µA 用の抵抗では遮断が 0.8〜4.8 kHz なので、実用は 1〜10 kHz（100 kHz は使えない）。掃引は皮膚・植物の調査用（生データのチャンネル）に残す。
+- 触れる検出は、**全電極を常時励起し、電極ごとにバッファを置いて ADC をスキャン**する形にする（1 本ずつ切り替える方式は 16 本×100 Hz で成り立たない）。搬送波は 2〜10 kHz、積分 10 ms。ADC の入口は信号源 0.4 kΩ 以下なのでバッファが要る。
+- ハムは 10〜600 mV 程度。**ハン窓が必須**（窓なしは 10 kHz・0.3 ms で −40 dB どまり）。初段は増幅 1 倍のバッファにし、増幅はハイパスのあと。
+- 電流: 単一故障でも 10 µA 以下なら **touch は 330 kΩ ×2、plant は 1 MΩ ×2**（部品方針の 499 kΩ ×2 は 1 本短絡で 6.6 µA になり不十分だったので改める）。アースの無い充電器の PC では、接地された人が触れると別の経路で 1.6〜16 µA が流れうる。「10 µA 以下」は「本機の電源から出る分」と範囲を書く。
+- plant と touch は同じ回路ブロックを定数違いで使う（plant は 0.5〜2 kHz、touch は 2〜10 kHz）。
+- **近づく手は、長いワニ口線の先では 0.2〜0.5 % の変化で難しい**。proximity は、短い固定のシールド付き電極を専用に置く。「同じ電極で proximity も」は試作で最初に確かめる。
+- 容量式（TSC）は、抵抗式（I/Q）に一本化できれば捨てる。設計方針 v1.1 の「まず容量式で試作」と食い違うので、exp-b では抵抗式（I/Q）を主にし、TSC は比較用に残す（Akira さんの 10 µA 決定と、Playtron が導電式に近いという調査に沿う）。
+- MPE は 16 チャンネルをゾーンとして占有する。触れる 16 本のポートと混ぜず、ケーブルを分ける。設定は UMP 経由でも受ける実装が要る。
+
+未確認のまま: MPE・BLE MIDI・UMP の規格書本文、macOS の USB MIDI 2.0 対応版、MGC3130 の在庫・納期、BGT60 の後継、Touché 原論文の詳細、超音波、機器の接触電流の規格値。
+この版は点検のあとで変えたので、点検済みではない。再度、別スレッドで見る。
+
 ### 5. 進め方
 1. この案を別スレッド（Fable）でチェック。
 2. 未調査の先行例（Sensel、Ultraleap、MaKey MaKey、超音波）と、MGC3130 の供給状況、MIDI 2.0 の USB 記述子を調べる。
@@ -57,7 +81,7 @@
 
 ## English
 
-Unified design proposal v0 (2026-12-11) combining contact, non-contact and mid-air input in one device. Status: proposal. Numbers are unverified and not final until a separate Fable review. Facts (with sources), guesses and unsurveyed items are kept apart.
+Unified design proposal v0.1 (2026-12-11), revised after a separate Fable review (facts and computed guesses are in "Review incorporated"), combining contact, non-contact and mid-air input in one device. Status: proposal. Numbers are unverified and not final until a separate Fable review. Facts (with sources), guesses and unsurveyed items are kept apart.
 
 ### 1. Interpretation and assumptions
 - Goal: use plants, touchable objects, approaching hands and mid-air motion as music input in one device. Several devices are acceptable by function, but one switchable device is preferred (Akira, 2026-12-11).
@@ -65,7 +89,7 @@ Unified design proposal v0 (2026-12-11) combining contact, non-contact and mid-a
 - Current through the contact path: 10 µA or less through bare skin for touch16, 3.3 µA or less for plant (decided).
 
 ### 2. Prior art (what was surveyed)
-See the table in the Japanese section; the sources are linked there. Not yet surveyed: Sensel, Ultraleap/Leap Motion, MaKey MaKey, ultrasonic.
+See the table in the Japanese section; the sources are linked there. Findings from the review are in the Japanese table (Touché is split from the NIME 2014 example; BGT60 is discontinued; MGC3130 range is 0–10 cm; VL53L5CX field of view is 65° diagonal; Makey Makey, Ultraleap, Sensel added). Ultrasonic is not yet surveyed.
 
 ### 3. Proposal: one measurement method for everything
 **Idea (guess)**: drive each input with a small sine wave through a high series resistor and read amplitude and phase of the return with lock-in detection. Sweeping frequency separates resistive effects (touch, plant) from capacitive ones (approaching hand) by the shape of the response (the Touché family). One front end then covers: plant (two contacts), touch (16 conductive contacts, resistive primary, capacitive for comparison), proximity (a hand approaching the same electrodes, theremin-like continuous values) and gesture (an I2C module with ToF or radar; MGC3130 is a part candidate, to be compared with a self-built electric-field method).
@@ -82,6 +106,27 @@ See the table in the Japanese section; the sources are linked there. Not yet sur
 ### 4. Link to the PC (interface and protocol)
 Facts: MIDI 2.0 extends MIDI 1.0 with UMP, 32-bit-aligned packets that carry higher resolution and timing; Linux handles USB MIDI UMP natively ([Linux kernel docs](https://docs.kernel.org/6.8/sound/designs/midi-2.0.html), possibly dated). OSC normally runs over IP networks.
 Guesses (no source; the Fable review should check): see the table in the Japanese section. Recommendation: USB MIDI 1.0 as the base, MPE and multiple virtual cables to separate modes, settings via SysEx or CC, a raw-data channel for calibration. Add UMP (MIDI 2.0) after confirming a USB descriptor can offer both.
+
+### Review incorporated (v0.1)
+Facts (Fable review; sources in the review file in the shared folder):
+1. Touché proper is CHI 2012 (LC resonance, MHz band); NIME 2014 is a separate example. Our "1–100 kHz through a high resistor" differs in circuit and band, so "same family as Touché" is withdrawn.
+2. BGT60TR13C is discontinued with a 0.2 m minimum range. MGC3130 covers 0–10 cm with a 44–115 kHz carrier (overlapping our excitation band). VL53L5CX is 65° diagonal. Time-of-flight (VL53L5CX) is the first choice for mid-air.
+3. On the F072 the DAC output PA4 shares a pin with an ADC input, so reading 16 inputs directly and DAC excitation cannot both be done; an external multiplexer or buffers are required.
+4. USB MIDI 2.0 requires dual support: alternate setting 0 = MIDI 1.0 (bcdMSC 0x0100), alternate setting 1 = 2.0 (0x0200) (§3.1.1). TinyUSB master has a driver built that way (release version and F072 operation unconfirmed). Linux defaults to alternate setting 1. Web MIDI has no UMP, so the settings page runs on alternate setting 0.
+5. USB MIDI 1.0 allows up to 16 virtual cables.
+
+Computed guesses (to confirm on prototypes) and the design decisions that follow:
+- A high resistor plus lead capacitance is a first-order RC, so sweeping adds no information. **1–3 frequencies with I/Q suffice.** With the resistors needed for 10 µA the cutoff is 0.8–4.8 kHz, so 1–10 kHz is usable (not 100 kHz). Sweeping stays as an investigation tool (the raw-data channel).
+- For touch: **excite all electrodes continuously, one buffer per electrode, and scan the ADC** (one-at-a-time switching cannot do 16 × 100 Hz). Carrier 2–10 kHz, integration 10 ms. The ADC input needs a source of 0.4 kΩ or less, hence the buffers.
+- Hum is about 10–600 mV; **a Hann window is required** (no window gives only −40 dB at 10 kHz and 0.3 ms). The first stage is a unity buffer; gain comes after a high-pass.
+- Current: for 10 µA or less even with a single fault, **touch uses 330 kΩ × 2 and plant 1 MΩ × 2** (the parts policy's 499 kΩ × 2 gives 6.6 µA with one resistor shorted, so it is corrected). With a PC on an ungrounded charger, a grounded person touching an electrode can pass 1.6–16 µA by another path, so "10 µA or less" is scoped to "from the device's own supply".
+- plant and touch use the same circuit block with different constants (plant 0.5–2 kHz, touch 2–10 kHz).
+- **A hand approaching a long alligator lead changes the signal by only 0.2–0.5 %**, which is hard. Proximity gets dedicated short, shielded electrodes; "proximity on the same electrodes" is the first thing to test.
+- Capacitive TSC is dropped if resistive I/Q can replace it. This conflicts with design policy v1.1 ("capacitive first"), so exp-b makes resistive I/Q primary and keeps TSC for comparison (in line with Akira's 10 µA decision and the finding that Playtron is conduction-based).
+- MPE occupies all 16 channels as a zone; keep it off the touch-16 port by using separate cables. Settings must also be accepted over UMP.
+
+Still unverified: MPE, BLE MIDI and UMP specification texts, macOS USB MIDI 2.0 support version, MGC3130 stock and lead time, a BGT60 successor, details of the original Touché paper, ultrasonic, the standard's touch-current limit.
+This version changed after the review, so it is not reviewed; it goes to another separate check.
 
 ### 5. Next
 1. Separate Fable review of this proposal.
