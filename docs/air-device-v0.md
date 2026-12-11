@@ -41,10 +41,10 @@ USB 5 V から 3.3 V の LDO。センサー分として **150 mA 以上の余裕
 - **設定は plant・touch16 と同じく ch1 の独自 CC（102〜）で行う（SysEx は使わない）**。割り付けは air の仕様書（作成予定）で決め、plant・touch16 と重ならないようにする。
 
 ### 試作 exp-c
-**STM32G0B1CET6（512 KB、LQFP48、USB は水晶なし、I2C は 1 MHz 対応の PB8・PB9。CI の実測で F072 128 KB は収まらない公算のため変更）**＋VL53L5CX＋センサー電源のロードスイッチ（TPS22917、MCU で入り切り。立ち上がりは計算で約 200 µs、条件は 275 µs 以内で余裕が小さいので実機で波形を見る）、窓は 12×8 mm の穴（計算。ガラスは置かない）、窓のカバー（クロストーク校正の手順が要る）。LPn・INT・I2C_RST を MCU に出す。**exp-c の前に、評価用小基板 VL53L5CX-SATEL で距離・速さ・照明の影響を測るのを勧める**（光学 LGA16 で手はんだはできない）。
+**STM32L433CCT6（256 KB、LQFP48、USB FS は水晶なし、I2C は 1 MHz 対応。CI の実測で F072 128 KB は収まらない公算のため変更。G0B1CET6 は在庫が LCSC の 38 個だけで「2 社以上」を満たさず見送り。L433CC は Farnell 1,450・LCSC 1,329・Mouser 569、2026-12-11 のページの値、ST の長期供給は 2036 年 1 月まで。USB は DS11449 Rev 8 の表紙と機能表で確認）**＋VL53L5CX＋センサー電源のロードスイッチ（TPS22917、MCU で入り切り。立ち上がりは計算で約 200 µs、条件は 275 µs 以内で余裕が小さいので実機で波形を見る）、窓は 12×8 mm の穴（計算。ガラスは置かない）、窓のカバー（クロストーク校正の手順が要る）。LPn・INT・I2C_RST を MCU に出す。**exp-c の前に、評価用小基板 VL53L5CX-SATEL で距離・速さ・照明の影響を測るのを勧める**（光学 LGA16 で手はんだはできない）。
 
 ### 入手性（検索要約、2026-12-11）
-STM32G0B1CET6 は在庫を確認できたのが LCSC の 38 個だけ（DigiKey・Mouser は 0、DigiKey の納期 52 週）。256 KB の CCT6（同じピン配置、LCSC 64 個）でも置き換えられる。試作分は照合が通ってから LCSC で先に買う（購入は Akira さん）。
+MCU は STM32L433CCT6（3 社に在庫。上記）。センサー電源の入り切りは PB2（PA15 はリセット中に内蔵プルアップが効き勝手に電源が入るため避けた）。電源を切っている間は LPn・I2C_RST を Low か入力にする。BOOT0 は専用ピンで、JP3 が出荷時に効くかはリファレンスマニュアルが読めず未確認（確かめ方は組み立て手順に）。
 VL53L5CXV0GC/1 は DigiKey で Active、在庫約 3,300〜8,500 個、納期 22 週。SATEL 基板は DigiKey Japan と RS Japan にあり。1 年は買える見込み。秋月・スイッチサイエンス・Mouser・LCSC は未確認。
 
 ## English
@@ -86,8 +86,8 @@ All sources are in the review document; some ST/distributor pages were not direc
 - **Settings use ch1 custom CCs (102 onward) like plant and touch16 — no SysEx.** The air spec (to be written) assigns numbers that do not collide with the others.
 
 ### Prototype exp-c
-**STM32G0B1CET6 (512 KB, LQFP48, crystal-less USB, I2C at 1 MHz on PB8/PB9; changed because the CI measurement says F072 128 KB probably does not fit)** + VL53L5CX + a load switch for the sensor supply (TPS22917, MCU-controlled; rise time ≈200 µs by calculation against a 275 µs limit, so little margin: view the waveform on hardware), window as a 12×8 mm opening (calculated; no glass), window cover (crosstalk calibration procedure needed); route LPn, INT, I2C_RST to the MCU. **Before exp-c, measure range/speed/lighting with the VL53L5CX-SATEL evaluation board** (optical LGA16, not hand-solderable).
+**STM32L433CCT6 (256 KB, LQFP48, crystal-less USB FS, I2C at 1 MHz; changed because the CI measurement says F072 128 KB probably does not fit. G0B1CET6 was dropped: only 38 in stock at LCSC, failing the two-supplier rule. L433CC: Farnell 1,450, LCSC 1,329, Mouser 569 on 2026-12-11; ST longevity to Jan 2036; USB confirmed on the DS11449 Rev 8 cover and feature table)** + VL53L5CX + a load switch for the sensor supply (TPS22917, MCU-controlled; rise time ≈200 µs by calculation against a 275 µs limit, so little margin: view the waveform on hardware), window as a 12×8 mm opening (calculated; no glass), window cover (crosstalk calibration procedure needed); route LPn, INT, I2C_RST to the MCU. **Before exp-c, measure range/speed/lighting with the VL53L5CX-SATEL evaluation board** (optical LGA16, not hand-solderable).
 
 ### Availability (search summary, 2026-12-11)
-STM32G0B1CET6: only 38 pieces confirmed in stock, at LCSC (DigiKey and Mouser 0; DigiKey lead time 52 weeks). The 256 KB CCT6 (same pinout, 64 at LCSC) can replace it. Buy prototype quantities at LCSC after the review passes (the purchase is Akira's).
+MCU is STM32L433CCT6 (in stock at three suppliers, above). The sensor supply switch is on PB2 (PA15 has an internal pull-up during reset that would power the sensor). While the supply is off, hold LPn and I2C_RST low or as inputs. BOOT0 is a dedicated pin; whether JP3 works from the factory state is unconfirmed (the reference manual could not be read; the check is in the assembly notes).
 VL53L5CXV0GC/1: Active at DigiKey, about 3,300–8,500 in stock, 22-week lead time. SATEL board at DigiKey Japan and RS Japan. Likely buyable for a year. Akizuki, Switch Science, Mouser, LCSC unchecked.
