@@ -30,6 +30,7 @@
 - 容量式（MCU の TSC）と抵抗式（体を通る微小電流を見る）の両方を試作して比べる。データシートは TSC を「誘電体で覆ったセンサー」向けと説明しており（DS9826 3.13 節）、素肌が長い線の先の物に直接触れる使い方は想定外。線の容量と静電気放電の影響が大きいはずで、既製品に素肌用アースがあることは抵抗式を示唆する（推測）。
 - TSC は 1 群 4 本のうち 1 本がコンデンサで、最大 3 本がチャンネル。F072 の 100 ピンで 22 本使えるので、16 本のほかに予備・アースの入力を置ける。
 - ピンごとに低容量の ESD 保護と直列抵抗。素肌のアース接点は別の入力にする。
+- **電流の上限（2026-12-11 Akira さん決定）**: touch16 の素肌に流れる電流は 10 µA 以下（単一故障でも）。plant は 3.3 µA 以下のまま。3.3 V ÷ 10 µA = 330 kΩ 以上の直列抵抗が要るため、容量式の TSC は、電極側の直列抵抗を増やしても感度が保てるか試作で測ってから採用する。測れなければ抵抗式（微小電流）を主にする。根拠: 医用 IEC 60601-1 の直流の患者補助電流 10 µA（二次資料。規格本文は未確認）。感じ始めは約 0.5 mA（IEC 60479-1 の解説）。Playtronica 公式は数値を公開していない（安全ページ）。
 - 既製品が抵抗と容量のどちらで測るかは非公開。まず容量式で試作し、導電物・植物・果物で確かめる。
 
 ### 5. ソフト方針
@@ -79,6 +80,7 @@ Two devices on one platform. Both are class-compliant USB MIDI; board and firmwa
 - Prototype both capacitive (MCU TSC) and resistive (a tiny current through the body) sensing and compare. The datasheet describes the TSC for sensors covered by a dielectric (DS9826 §3.13); bare skin touching an object on a long lead is outside that. Lead capacitance and ESD will matter, and the skin ground contact on the reference product hints at resistive sensing (guess).
 - A TSC group has 4 pins, one being the capacitor and up to 3 channels. The 100-pin F072 gives 22 usable channels, leaving spares beyond the 16 plus ground input.
 - Low-capacitance ESD protection and a series resistor per pin; the bare-skin ground contact is a separate input.
+- **Current limit (decided by Akira, 2026-12-11)**: current through bare skin on touch16 is 10 µA or less, even with a single fault. plant stays at 3.3 µA or less. 3.3 V ÷ 10 µA needs 330 kΩ or more in series, so capacitive TSC is adopted only if the prototype shows sensitivity survives that resistance; otherwise resistive (micro-current) sensing is primary. Basis: IEC 60601-1 DC patient auxiliary current of 10 µA (secondary source; the standard itself not read). Perception starts near 0.5 mA (IEC 60479-1 summary). Playtronica publishes no figure (its safety page).
 - Whether the reference product measures resistance or capacitance is not public. Prototype capacitive first and test on conductive objects, plants and fruit.
 
 ### 5. Software policy

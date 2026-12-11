@@ -28,7 +28,7 @@
 | --- | --- | --- | --- |
 | タッチ入力 16 本 | F072 100 ピンの TSC（22 本使える）。群ごとにサンプリングコンデンサ | TSC は 1 群 4 本（コンデンサ 1＋最大 3 チャンネル） | ピン表から 16 本を選ぶ（USB の PA11/PA12 は除く）。群ごとのコンデンサ値（ST のタッチ検出の応用ノート AN4299、AN4310 などを読む） |
 | ピンごとの保護 | 低容量の TVS＋直列抵抗 | 数値は未確認 | 容量が感度に与える影響、直列抵抗の値 |
-| 素肌のアース接点 | 別入力。抵抗式の試作用に ADC 入力も用意 | 案 | 電流の上限: 「3.3 µA 以下を部品で保証」は**抵抗式だけ**の条件。TSC は電極を VDD まで充電し、ST の直列抵抗例は 10 kΩ（AN4299）なので、容量式で素肌のアースを使うと 330 µA まで部品では止まらない。容量式の上限は別に決める |
+| 素肌のアース接点 | 別入力。抵抗式の試作用に ADC 入力も用意 | 案 | 電流の上限: 「3.3 µA 以下を部品で保証」は**抵抗式だけ**の条件。TSC は電極を VDD まで充電し、ST の直列抵抗例は 10 kΩ（AN4299）なので、容量式で素肌のアースを使うと 330 µA まで部品では止まらない。容量式の上限は 10 µA（2026-12-11 Akira さん決定、設計方針を参照） |
 | コネクタ | ワニ口クリップ用の端子 16 本＋アース | 未選定 | 機械強度、線の長さと容量 |
 
 ### 試作の順番
@@ -90,7 +90,7 @@ Parts design policy v0.1 (2026-12-11). The seven factual findings and main guess
 | --- | --- | --- | --- |
 | 16 touch inputs | F072 100-pin TSC (22 usable), one sampling capacitor per group | A TSC group has 4 pins (1 capacitor + up to 3 channels) | Pick 16 from the pin table (excluding USB PA11/PA12); per-group capacitor values (ST touch-sensing notes AN4299, AN4310) |
 | Per-pin protection | Low-capacitance TVS + series resistor | Values unverified | Effect of capacitance on sensitivity, series resistor value |
-| Skin ground contact | Separate input; an ADC input for resistive prototypes | Proposal | Current limit: "≤ 3.3 µA guaranteed by parts" holds for **resistive sensing only**. The TSC charges the electrode to VDD and ST's example series resistor is 10 kΩ (AN4299), so with capacitive sensing and a skin ground parts do not stop up to 330 µA. The capacitive limit is to be decided separately |
+| Skin ground contact | Separate input; an ADC input for resistive prototypes | Proposal | Current limit: "≤ 3.3 µA guaranteed by parts" holds for **resistive sensing only**. The TSC charges the electrode to VDD and ST's example series resistor is 10 kΩ (AN4299), so with capacitive sensing and a skin ground parts do not stop up to 330 µA. The capacitive limit is 10 µA (decided by Akira 2026-12-11; see the design policy) |
 | Connectors | Terminals for 16 alligator-clip leads plus ground | Not chosen | Mechanical strength, lead length and capacitance |
 
 ### Prototype order
