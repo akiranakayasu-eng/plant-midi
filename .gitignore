@@ -2,3 +2,4 @@ sim/plant_sim
 core/test/test_core
 *.tmp
 core/test/test_touch
+core/test/test_iq
