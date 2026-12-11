@@ -1,0 +1,21 @@
+(version 1)
+(rule "elec_power"
+  (condition "(A.NetName == '/BUS' || A.NetName == '/BUS_SRC' || A.NetName == '/EL1' || A.NetName == '/EL10' || A.NetName == '/EL11' || A.NetName == '/EL12' || A.NetName == '/EL13' || A.NetName == '/EL14' || A.NetName == '/EL15' || A.NetName == '/EL16' || A.NetName == '/EL2' || A.NetName == '/EL3' || A.NetName == '/EL4' || A.NetName == '/EL5' || A.NetName == '/EL6' || A.NetName == '/EL7' || A.NetName == '/EL8' || A.NetName == '/EL9' || A.NetName == '/SKIN' || A.NetName == '/SKIN_DRV' || A.NetName == '/TEL' || A.NetName == '/TSC_SW') && (B.NetName == '+3V3' || B.NetName == '/+3V3A' || B.NetName == '/VBUS' || B.NetName == '/VBUS_F')")
+  (constraint clearance (min 0.5mm)))
+(rule "elec_power_tht"
+  (layer "B.Cu")
+  (condition "(A.NetName == '/BUS' || A.NetName == '/BUS_SRC' || A.NetName == '/EL1' || A.NetName == '/EL10' || A.NetName == '/EL11' || A.NetName == '/EL12' || A.NetName == '/EL13' || A.NetName == '/EL14' || A.NetName == '/EL15' || A.NetName == '/EL16' || A.NetName == '/EL2' || A.NetName == '/EL3' || A.NetName == '/EL4' || A.NetName == '/EL5' || A.NetName == '/EL6' || A.NetName == '/EL7' || A.NetName == '/EL8' || A.NetName == '/EL9' || A.NetName == '/SKIN' || A.NetName == '/SKIN_DRV' || A.NetName == '/TEL' || A.NetName == '/TSC_SW') && (B.NetName == '+3V3' || B.NetName == '/+3V3A' || B.NetName == '/VBUS' || B.NetName == '/VBUS_F') && (A.Pad_Type == 'Through-hole' || B.Pad_Type == 'Through-hole')")
+  (constraint clearance (min 1.0mm)))
+(rule "bus_tsc"
+  (condition "(A.NetName == '/BUS' || A.NetName == '/BUS_SRC') && (B.NetName == '/TEL' || B.NetName == '/TSC_SW')")
+  (constraint clearance (min 0.5mm)))
+(rule "bus_tsc_tht"
+  (layer "B.Cu")
+  (condition "(A.NetName == '/BUS' || A.NetName == '/BUS_SRC') && (B.NetName == '/TEL' || B.NetName == '/TSC_SW') && (A.Pad_Type == 'Through-hole' || B.Pad_Type == 'Through-hole')")
+  (constraint clearance (min 1.0mm)))
+(rule "tel_tscsw"
+  (condition "(A.NetName == '/TEL') && (B.NetName == '/TSC_SW')")
+  (constraint clearance (min 0.5mm)))
+(rule "skindrv_exc"
+  (condition "(A.NetName == '/SKIN_DRV') && (B.NetName == '/EXC')")
+  (constraint clearance (min 0.5mm)))
