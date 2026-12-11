@@ -50,6 +50,11 @@ uint8_t tc_pin_note(const tc_config *config, uint8_t pin);
  * to 0..65535. A touch closes the loop through the body, so amplitude rises. */
 uint16_t tc_sample_from_iq(const iq_result *r);
 
+/* Same, for exp-b method A (electrode-side excitation): a touch shunts the carrier
+ * to the body, so amplitude FALLS. Returns adc_max - amplitude (clamped), so a touch
+ * still raises the sample. Use tc_sample_from_iq for method B (skin-side excitation). */
+uint16_t tc_sample_from_iq_falling(const iq_result *r, uint16_t adc_max);
+
 /* One 100 Hz frame. Writes at most max events (Note Off first within a pin
  * order); anything that does not fit is sent on a later call. Silent during
  * the first TC_CALIBRATION_MS. Mute sends Note Off for sounding notes, then nothing. */
