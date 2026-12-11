@@ -9,7 +9,9 @@ on:
 jobs:
   erc-drc:
     runs-on: ubuntu-latest
-    container: kicad/kicad:10.0
+    container:
+      image: kicad/kicad:10.0
+      options: --user root
     strategy:
       fail-fast: false
       matrix:
