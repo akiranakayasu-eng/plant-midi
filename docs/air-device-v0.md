@@ -27,10 +27,11 @@
 - 起動時にファーム（約 84 KB）を I2C で送るので、起動に 1〜2 秒かかる。
 
 ### 電源
-USB 5 V から 3.3 V の LDO。センサー分として **150 mA 以上の余裕**（連続測距 3.3 V で 313 mW、ピークは各電源 +10 mA）。SDA・SCL は 2.2 kΩ、INT・LPn・I2C_RST は 47 kΩ のプルアップ、サーマルパッドは GND。IOVDD は AVDD と同時か後に立ち上げる。
+USB 5 V から 3.3 V の LDO。センサー分として **150 mA 以上の余裕**（連続測距 3.3 V で 313 mW、ピークは各電源 +10 mA）。SDA・SCL は 2.2 kΩ のプルアップ、INT・LPn・RSVD6 は 47 kΩ で +3V3 へプルアップ、**I2C_RST は 47 kΩ で GND へプルダウン**（High でリセットのため。前の版の「プルアップ」は誤りで、別スレッドの照合で回路図が正しいと確認）。サーマルパッドは GND。IOVDD は AVDD と同時か後に立ち上げる。
 
 ### MCU とファームの大きさ
-- ファーム 86,016 バイト＋定数で合計 87,803 バイト。STM32F072 の **128 KB 品（VB）なら収まる見込み**。64 KB 品は不可。残り約 43 KB に ULD のコード・TinyUSB・core・設定を入れる。**コード量は未実測**なので、基板の前に ULD＋TinyUSB＋core を F072 向けにビルドし `arm-none-eabi-size` で測る。足りなければ、TSC を使わない air だけ STM32G0B1（フラッシュが大きい）を検討する（推測、要確認）。
+- ファーム 86,016 バイト＋定数で合計 87,803 バイト。STM32F072 の 128 KB 品（VB）に収まる見込みと点検で言われたが、**CI の実測（下記）では余裕がほとんど無く、収まらない公算が大きい**。64 KB 品は不可。残り約 43 KB に ULD のコード・TinyUSB・core・設定を入れる。**コード量は未実測**なので、基板の前に ULD＋TinyUSB＋core を F072 向けにビルドし `arm-none-eabi-size` で測る。足りなければ、TSC を使わない air だけ STM32G0B1（フラッシュが大きい）を検討する（推測、要確認）。
+- **サイズの測定（CI、2026-12-11、`.github/workflows/fw-size.yml`）**: plant・touch16・I/Q・USB MIDI の core を F072（Cortex-M0、`-Os`）でリンクすると text 22,728 B（double と libm の soft-float を含む）。TinyUSB（MIDI＋CDC）は約 11.9 KB（usbd_control は別ファイル名でビルドされず未算入のため、さらに 1〜2 KB 増える見込み）。合計 約 37 KB。ULD の定数 87,803 B と足すと約 125 KB で、**128 KB（131,072 B）の残りが約 6 KB しかなく、ULD のコード（未測定。1 万バイト台の見込み）を入れると収まらない公算が大きい**。対策の候補: core の double を float・整数にして小さくする（22.7 KB は大半が soft-float）、CDC を外す、MCU を G0B1 や F4 に上げる。ULD のコードを測るまで MCU は確定しない（ULD の公式 C ソースは ST の配布物で、CI からは未取得）。
 - RAM は約 5.4 KB（16 KB の約 1/3）。ファームは RAM に写さずフラッシュから I2C へ直接送れる。
 - plant・touch16 とは**別のバイナリ**にする。生データ用に CDC を足すと MIDI＋CDC の複合デバイスになり、その大きさも測る。
 
@@ -70,10 +71,11 @@ All sources are in the review document; some ST/distributor pages were not direc
 - The ~84 KB firmware is sent over I2C at start-up, so boot takes 1–2 s.
 
 ### Power
-3.3 V LDO from USB 5 V with **≥150 mA headroom** for the sensor (313 mW continuous at 3.3 V; peaks +10 mA per rail). Pull-ups: 2.2 kΩ on SDA/SCL, 47 kΩ on INT/LPn/I2C_RST; thermal pad to GND; IOVDD up with or after AVDD.
+3.3 V LDO from USB 5 V with **≥150 mA headroom** for the sensor (313 mW continuous at 3.3 V; peaks +10 mA per rail). Pull-ups: 2.2 kΩ on SDA/SCL; 47 kΩ pull-ups to +3V3 on INT/LPn/RSVD6; **I2C_RST gets a 47 kΩ pull-DOWN to GND** (reset is active high; the earlier "pull-up" was wrong, confirmed by the separate review, the schematic is right); thermal pad to GND; IOVDD up with or after AVDD.
 
 ### MCU and firmware size
-- Firmware 86,016 bytes, constants total 87,803 bytes: fits the **128 KB STM32F072 (VB)**; the 64 KB part does not. About 43 KB remain for ULD code, TinyUSB, core and settings. **Code size is unmeasured**: before the board, build ULD + TinyUSB + core for F072 and measure with `arm-none-eabi-size`. If short, consider STM32G0B1 (more flash; air does not use TSC) (guess, to confirm).
+- Firmware 86,016 bytes, constants total 87,803 bytes: the review said it fits the 128 KB STM32F072 (VB), but **the CI measurement (below) leaves almost no margin and it probably does not fit**; the 64 KB part does not. About 43 KB remain for ULD code, TinyUSB, core and settings. **Code size is unmeasured**: before the board, build ULD + TinyUSB + core for F072 and measure with `arm-none-eabi-size`. If short, consider STM32G0B1 (more flash; air does not use TSC) (guess, to confirm).
+- **Size measurement (CI, 2026-12-11, `.github/workflows/fw-size.yml`)**: the plant/touch16/I-Q/USB-MIDI core linked for F072 (Cortex-M0, `-Os`) is 22,728 B of text (including soft-float double and libm). TinyUSB (MIDI+CDC) is about 11.9 KB (usbd_control was not built under its old filename and is uncounted, so add 1–2 KB). Total about 37 KB. With the 87,803 B of ULD constants that is about 125 KB, **leaving about 6 KB of the 128 KB (131,072 B) — and the ULD code (unmeasured, likely ~10 KB) probably does not fit.** Options: shrink core by replacing double with float/integers (most of the 22.7 KB is soft-float), drop CDC, or move the MCU to G0B1 or an F4. The MCU stays open until the ULD code is measured (ST's official C source is a vendor download; CI did not fetch it).
 - RAM about 5.4 KB (1/3 of 16 KB); firmware can stream from flash to I2C without a RAM copy.
 - Build a **separate binary** from plant/touch16; adding CDC for raw data makes a MIDI+CDC composite device whose size must also be measured.
 
