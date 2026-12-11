@@ -1,0 +1,26 @@
+name: hardware
+# ERC and DRC for the prototype boards with kicad-cli (KiCad 10). Check only; no board is ordered by this.
+on:
+  pull_request:
+    paths: ["hardware/**", ".github/workflows/hardware.yml"]
+  push:
+    branches: [main]
+    paths: ["hardware/**"]
+jobs:
+  erc-drc:
+    runs-on: ubuntu-latest
+    container: kicad/kicad:10.0
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [exp_a, exp_b, exp_c]
+    steps:
+      - uses: actions/checkout@v4
+      - name: kicad-cli version
+        run: kicad-cli version
+      - name: ERC
+        working-directory: hardware/${{ matrix.board }}
+        run: kicad-cli sch erc --severity-error --exit-code-violations -o /tmp/erc.rpt ${{ matrix.board }}.kicad_sch; cat /tmp/erc.rpt
+      - name: DRC
+        working-directory: hardware/${{ matrix.board }}
+        run: kicad-cli pcb drc --severity-error --exit-code-violations --schematic-parity -o /tmp/drc.rpt ${{ matrix.board }}.kicad_pcb; cat /tmp/drc.rpt
