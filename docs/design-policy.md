@@ -2,7 +2,7 @@
 
 ## 日本語
 
-設計方針 v1（2026-12-10）。状態: 方針案。回路・部品は未検証の推測を含み、データシートでの照合（別スレッドのチェック）を通るまで確定しない。
+設計方針 v1.1（2026-12-11）。別スレッドの Fable 点検（2026-12-10、データシート DS9826・DS13560・DS10689・DS10182）の指摘 5 件を反映済み。状態: 方針案。回路・部品は未検証の推測を含み、データシートでの照合（別スレッドのチェック）を通るまで確定しない。
 
 ### 1. 作るもの
 同じ土台の 2 機種。どちらも USB MIDI クラス準拠、基板・ファームはフルスクラッチ（部品は買ってよい）。名前は仮称で、他社の商標を使わない。
@@ -10,20 +10,25 @@
 - **touch16**（触れる物 16 本）: 16 本のクリップ先の物に触れると、ピンごとのノートが鳴る。素肌で触れるアース接点を持つ。仕様は未作成（`docs/touch16-spec.md` を作る）。
 
 ### 2. 共通の土台
-- MCU 候補: STM32F072（USB フルスピード、水晶なしで動作、タッチ検出 TSC、12 ビット ADC・DAC を内蔵）。**未検証**。代替は STM32G0B1、STM32L0x2。データシートで USB・TSC のピン数と群の構成を確かめてから決める。
+- MCU: **STM32F072 の 100 ピン（V 型）**を第一候補にする（USB フルスピード、水晶なし、TSC、12 ビット ADC・DAC。DS9826 3.13・3.21 節）。TSC は 1 群 4 本のうち 1 本がコンデンサで最大 3 本がチャンネル。USB の D−/D+（PA11/PA12）は第 4 群と同じピンなので、USB 使用時の TSC は 24−2 = 22 本。64 ピンは 16 本ちょうどで余りゼロ、48 ピンは 15 本で不足（Table 5・6）。
+- 外れた候補: STM32G0B1（TSC なし、DS13560）、L052（内蔵ブートローダーが USB DFU 非対応、DS10182）。L072 は USB DFU に対応（DS10689）、TSC 群数は多いが 64 ピンのピン表との突き合わせが未実施なので、第二候補として保留。
 - 共通ブロック: USB-C、ESD 保護、3.3 V LDO、SWD、ブートローダーは MCU 内蔵の USB DFU（自作しない）。
 - 基板は 2 枚（plant、touch16）。回路ブロックは共通にして KiCad の部品ライブラリを共有する。
-- USB 層は MCU メーカーの USB 部品（BSD ライセンス）を部品として使い、MIDI の記述子・設定・保存は自作する。
+- USB 層は TinyUSB（MIT ライセンス）を部品として使い、MIDI の記述子・設定・保存は自作する。ST の USB ミドルウェアは SLA0044（ST 製 MCU 限定の条件つき）で BSD ではないため使わない。TinyUSB の F072 対応とライセンスは採用前に確認する。
 
 ### 3. plant の回路方針（推測を含む）
 - 事実: 既製品は接点 2 つ（両方つなぐ）と周囲光センサー。出力は USB MIDI（`調査と方針案v0.md`）。
 - 測り方（案）: MCU の PWM か DAC から小さな交流を作り、直列の高抵抗と DC カットのコンデンサ越しに接点 A へ。接点 B は FET 入力のオペアンプで受けて ADC へ。励起に同期して I/Q を取り（ロックイン）、振幅と位相を 50 Hz で `core/` に渡す。直流は流さない（植物と電極の劣化を避ける）。
 - 光: フォトダイオードかフォトトランジスタ → ADC。
 - 安全: 電極に流す電流は数 µA 以下を設計目標にする（根拠となる規格値は未確認）。USB のノイズは LC フィルターとアナログ専用の電源で分ける。
-- 先に確かめること（試作基板）: 励起周波数（1 kHz〜100 kHz を掃引）、電極の材質、植物 3 種での信号の大きさ、50 Hz の電源ノイズの影響。
+- 励起は PWM の矩形波でなく DAC の正弦波にする（奇数次高調波を避ける）。積分は 100 ms 以上にして 50 Hz と 60 Hz のハムを同時に落とす。ハムは増幅の前に落とす（初段の飽和を避ける）。接点 B 側のオペアンプの直流バイアスは、中点電圧（VREF/2）を高抵抗で与える案から試す。
+- 電流の上限は部品で保証する（3.3 V に直列 1 MΩ で最大 3.3 µA、単一故障でも超えない）。参考値: 医用の IEC 60601-1 第 3 版の患者漏れ電流は CF 形 10 µA、B・BF 形 100 µA（二次資料。規格本文は未確認）。
+- `core/` は現在 1 つの値しか受けない。位相を使うなら API の追加が要る（試作で位相が有用と分かってから）。
+- 先に確かめること（試作基板）: 励起周波数（1 kHz〜100 kHz を掃引。長い線の容量が高い周波数で支配するので線込みで評価）、電極の材質、植物 3 種での信号の大きさ。
 
 ### 4. touch16 の回路方針（推測を含む）
-- MCU の TSC で 16 チャンネルを測る。TSC は 1 群に 1 本のサンプリングコンデンサを使うため、群の構成（2 本×8 群など）をデータシートで確かめる。
+- 容量式（MCU の TSC）と抵抗式（体を通る微小電流を見る）の両方を試作して比べる。データシートは TSC を「誘電体で覆ったセンサー」向けと説明しており（DS9826 3.13 節）、素肌が長い線の先の物に直接触れる使い方は想定外。線の容量と静電気放電の影響が大きいはずで、既製品に素肌用アースがあることは抵抗式を示唆する（推測）。
+- TSC は 1 群 4 本のうち 1 本がコンデンサで、最大 3 本がチャンネル。F072 の 100 ピンで 22 本使えるので、16 本のほかに予備・アースの入力を置ける。
 - ピンごとに低容量の ESD 保護と直列抵抗。素肌のアース接点は別の入力にする。
 - 既製品が抵抗と容量のどちらで測るかは非公開。まず容量式で試作し、導電物・植物・果物で確かめる。
 
@@ -42,11 +47,11 @@
 5. 基板発注・組み立て・植物 3 種と 16 本で実機確認。
 
 ### 7. 未検証・未決
-MCU の品種、TSC の構成、励起周波数と電流の上限、電極材質、商標・特許（調べていない）、価格（見ていない）。
+L072 64 ピンの TSC 本数、TinyUSB の F072 対応、容量式と抵抗式のどちらが touch16 に合うか、励起周波数、電極材質、商標・特許（調べていない）、価格（見ていない）。
 
 ## English
 
-Design policy v1 (2026-12-10). Status: proposal. Circuit and part choices contain unverified guesses and are not final until checked against datasheets by a separate review thread.
+Design policy v1.1 (2026-12-11). Incorporates the five findings of the separate Fable review of 2026-12-10 (datasheets DS9826, DS13560, DS10689, DS10182). Status: proposal. Circuit and part choices contain unverified guesses and are not final until checked against datasheets by a separate review thread.
 
 ### 1. What we build
 Two devices on one platform. Both are class-compliant USB MIDI; board and firmware are original (parts may be bought). Names are working names; no third-party trademarks.
@@ -54,20 +59,25 @@ Two devices on one platform. Both are class-compliant USB MIDI; board and firmwa
 - **touch16** (16 touchable objects): touching an object on a clip lead plays a per-pin note; has a bare-skin ground contact. Spec not written yet (`docs/touch16-spec.md`).
 
 ### 2. Common platform
-- MCU candidate: STM32F072 (USB full speed, crystal-less, touch sensing controller TSC, 12-bit ADC and DAC). **Unverified.** Alternatives: STM32G0B1, STM32L0x2. Confirm USB, TSC channel count and group layout from datasheets first.
+- MCU: **STM32F072, 100-pin (V) package** is the first choice (USB full speed, crystal-less, TSC, 12-bit ADC and DAC; DS9826 §3.13, §3.21). A TSC group has 4 pins: one is the sampling capacitor and up to 3 are channels. USB D−/D+ (PA11/PA12) share pins with TSC group 4, so with USB the TSC offers 24−2 = 22 channels. The 64-pin package gives exactly 16 with nothing spare; the 48-pin gives 15 (Tables 5 and 6).
+- Ruled out: STM32G0B1 (no TSC, DS13560) and L052 (built-in bootloader has no USB DFU, DS10182). L072 supports USB DFU (DS10689) and has more TSC groups, but its 64-pin pinout has not been cross-checked; kept as second choice.
 - Shared blocks: USB-C, ESD protection, 3.3 V LDO, SWD; bootloader is the MCU's built-in USB DFU (not self-written).
 - Two boards (plant, touch16) sharing circuit blocks and one KiCad library.
-- The vendor's BSD-licensed USB middleware is used as a part; MIDI descriptors, settings and persistence are original.
+- The USB layer uses TinyUSB (MIT) as a part; MIDI descriptors, settings and persistence are original. ST's USB middleware is under SLA0044 (conditional, ST MCUs only), not BSD, so it is not used. TinyUSB's F072 support and license are to be confirmed before adoption.
 
 ### 3. plant circuit policy (includes guesses)
 - Fact: the reference product uses two contacts (both connected) and an ambient light sensor, outputting USB MIDI (`調査と方針案v0.md`).
 - Measurement (proposal): generate a small AC signal from MCU PWM/DAC, drive contact A through a high series resistor and a DC-blocking capacitor; read contact B with a FET-input op-amp into the ADC. Lock-in detection (I/Q synchronous to the excitation) yields amplitude and phase at 50 Hz for `core/`. No DC current, to avoid damaging plant and electrode.
 - Light: photodiode or phototransistor into the ADC.
 - Safety: design target of a few µA or less through the electrodes (the governing standard value is unchecked). Separate analog supply and LC filtering against USB noise.
-- To confirm on a prototype board: excitation frequency (sweep 1 kHz–100 kHz), electrode material, signal size on three plant species, 50 Hz mains-noise impact.
+- Excite with a DAC sine rather than a PWM square wave (avoids odd harmonics). Integrate over 100 ms or more so 50 Hz and 60 Hz hum are both rejected; remove hum before amplification so the first stage does not saturate. For the DC bias of the op-amp on contact B, start with a mid-rail (VREF/2) through a high resistor.
+- The current limit is guaranteed by parts: 1 MΩ in series at 3.3 V gives at most 3.3 µA, even with a single fault. Reference: IEC 60601-1 3rd ed. patient leakage is 10 µA for type CF and 100 µA for B/BF (secondary sources; the standard itself was not read).
+- `core/` currently accepts one value per sample; using phase needs an API addition (after a prototype shows phase is useful).
+- To confirm on a prototype board: excitation frequency (sweep 1 kHz–100 kHz; long leads add capacitance at high frequency, so evaluate with the leads), electrode material, signal size on three plant species.
 
 ### 4. touch16 circuit policy (includes guesses)
-- Measure 16 channels with the MCU's TSC. Each TSC group uses one sampling capacitor, so confirm the group layout (e.g. 2 channels × 8 groups) from the datasheet.
+- Prototype both capacitive (MCU TSC) and resistive (a tiny current through the body) sensing and compare. The datasheet describes the TSC for sensors covered by a dielectric (DS9826 §3.13); bare skin touching an object on a long lead is outside that. Lead capacitance and ESD will matter, and the skin ground contact on the reference product hints at resistive sensing (guess).
+- A TSC group has 4 pins, one being the capacitor and up to 3 channels. The 100-pin F072 gives 22 usable channels, leaving spares beyond the 16 plus ground input.
 - Low-capacitance ESD protection and a series resistor per pin; the bare-skin ground contact is a separate input.
 - Whether the reference product measures resistance or capacitance is not public. Prototype capacitive first and test on conductive objects, plants and fruit.
 
@@ -86,4 +96,4 @@ Two devices on one platform. Both are class-compliant USB MIDI; board and firmwa
 5. Order boards, assemble, test on three plant species and 16 pins.
 
 ### 7. Unverified / open
-MCU part, TSC layout, excitation frequency and current limit, electrode material, trademarks and patents (not searched), prices (not checked).
+L072 64-pin TSC count, TinyUSB support on F072, whether capacitive or resistive suits touch16, excitation frequency, electrode material, trademarks and patents (not searched), prices (not checked).
