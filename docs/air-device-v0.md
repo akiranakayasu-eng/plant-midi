@@ -1,71 +1,89 @@
-# air: 空中操作デバイス 設計 v0 / air (mid-air) device design v0
+# air: 空中操作デバイス 設計 v0.1 / air (mid-air) device design v0.1
 
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
 
-状態: 設計案 v0。実機・データシート照合は未了。別スレッドの照合を受けてから基板（exp-c）に進む。
+状態: 設計案 v0.1（別スレッドの点検 [air_prox設計v0の点検_2026-12-11.md](https://github.com/akiranakayasu-eng/claude-shared-docs/blob/main/projects/tool-develop/plant-instrument/air_prox%E8%A8%AD%E8%A8%88v0%E3%81%AE%E7%82%B9%E6%A4%9C_2026-12-11.md)（claude-shared-docs は非公開）を反映）。**v0.1 の変更はまだ点検していない。** 実機・ビルド大きさは未測定。点検が通るまで基板（exp-c）に進まない。
 
 ### 目的
-手や体を空中で動かして、MIDI を出す。手に触れず、電流も体に流さない（光の測距のみ）。
+手や体を空中で動かして MIDI を出す。触れず、体に電流も流さない（光の測距のみ）。
 
-### センサーの比較（調べた範囲。出典の確認状況つき）
-| 候補 | 方式 | 範囲・分解能 | 判断 |
-|---|---|---|---|
-| **VL53L5CX**（ST） | 光の飛行時間 8×8 ゾーン | 最大 400 cm、最大 60 Hz、視野 対角 65°（[ST 製品ページ](https://www.st.com/en/imaging-and-photonics-solutions/vl53l5cx.html)の検索要約。ST のページ本文は 503 で直接は読めず、データシート PDF は未確認） | 第一候補 |
-| VL53L8CX（ST） | 同上の後継 | 日中の最大距離が 170 → 285 cm、低消費電力時 4.5 → 1.6 mW（[ST のコミュニティ記事](https://community.st.com/t5/developer-news/next-generation-multizone-time-of-flight-sensor-boosts-ranging/ba-p/690979)の検索要約）。API は VL53L5CX とほぼ同じ（Pololu の説明） | 入手性で選ぶ。第一候補と同格 |
-| MGC3130（Microchip） | 電界（GestIC） | 0〜10 cm（販売店の説明）。搬送波 44〜115 kHz は plant・touch16 の励起帯と重なる | 載せない（空中の広い範囲に向かない） |
-| BGT60TR13C（Infineon） | 60 GHz レーダー | 製造終了（以前の調査）、最小 0.2 m | 載せない |
-| 超音波（HC-SR04 型） | 音波 | 未調査 | 比較として将来調べる（未確認） |
+### センサー
+| 候補 | 内容 | 判断 |
+|---|---|---|
+| **VL53L5CX**（ST） | 光の飛行時間 8×8 または 4×4 ゾーン。**4×4 で 60 Hz、8×8 は 15 Hz まで**。検出範囲は水平 45°・垂直 45°（対角 65°）。最短 2 cm。電源は AVDD・IOVDD とも 3.3 V の 1 本で足りる。I2C 400 kHz〜1 MHz。Class 1 レーザー（940 nm）。ULD は BSD 3 条項を選べる | **第一候補** |
+| VL53L8CX（ST） | 後継。AVDD 3.3 V＋CORE 1.8 V＋IOVDD 1.2/1.8 V の 3 系統が要り、3.3 V の MCU にはレベル変換が必要。日中の距離に強く、供給が長い（検索要約: 2030 年 12 月まで、L5CX は 2028 年 7 月まで） | 回路が簡単な L5CX を先に。必要なら L8CX |
+| MGC3130 | 0〜10 cm。搬送波が励起帯と重なる | 載せない |
+| BGT60TR13C | 製造終了 | 載せない |
+| 超音波 | 未調査 | 将来の比較 |
 
-在庫と 1 年の入手性は未確認（購入先が bom-sourcing の段階）。
+出典はすべて点検文書に記載。ST と販売店のページは直接読めず、検索要約のものがある（点検文書に明記）。
 
-### MIDI への割り付け（案。USB MIDI 1.0）
-- 仮想ケーブル 0（演奏用）: ノート、CC、ピッチベンド。
-  - 最も近いゾーンの距離 → CC（既定 CC 16）と、距離でノートを鳴らす閾値モード（既定オフ）。
-  - 重心の左右・上下 → CC 17・18。
-  - 体積（近いゾーンの数）→ CC 19。
-  - 手が視野に無いときは CC を 0 にし、無効状態を設定ページで選べるようにする（保持／0）。
-- 64 ゾーンの生データは MIDI に載せない（CC 64 個は混雑する）。調査用に CDC か SysEx で別に出す。
-- 設定は SysEx（設定ページ＝Web MIDI から）。plant・touch16 と同じ設定の流儀にそろえる。
+### 性能の目安（データシート値。実機未測定）
+- 「最大 400 cm」は暗所・全面を覆う白い的のとき。5 klx・灰色 17 % の的では 8×8・15 Hz で内側 約 80 cm。手は視野を覆わないのでさらに短い。目標は **2〜60 cm 程度（室内）**。舞台照明（ハロゲンは 940 nm を多く含む）の下の実測を exp-c の確認項目にする。
+- 既定は **4×4・60 Hz**（1 コマ約 17 ms）。8×8・15 Hz（約 67 ms）は演奏には遅い（推測）。処理は 16 ゾーンでも成り立つように書く。
+- 距離 30 cm で一辺約 25 cm の範囲（4×4 の 1 ゾーン約 6 cm、8×8 は約 3 cm、計算）。
+- 起動時にファーム（約 84 KB）を I2C で送るので、起動に 1〜2 秒かかる。
 
-### ファームの処理（`core/` に追加予定、ハードに依存しない部分）
-- 8×8 の距離・状態配列 → 最近点、重心、近接ゾーン数、ノイズ除去（中央値＋指数平滑）を計算する関数。ST の API（ULD）は MIT/ST のライセンスを確認してから使う（未確認）。
+### 電源
+USB 5 V から 3.3 V の LDO。センサー分として **150 mA 以上の余裕**（連続測距 3.3 V で 313 mW、ピークは各電源 +10 mA）。SDA・SCL は 2.2 kΩ、INT・LPn・I2C_RST は 47 kΩ のプルアップ、サーマルパッドは GND。IOVDD は AVDD と同時か後に立ち上げる。
 
-### 試作 exp-c（依頼書は別途）
-STM32F072（plant・touch16 と共通）＋ VL53L5CX（または L8CX）＋ I2C。電源は 3.3 V から LDO（AVDD・IOVDD の電圧はデータシートで確認）。光を遮らない窓のカバー設計。LPn・RST・INT のピンを MCU に出す。
+### MCU とファームの大きさ
+- ファーム 86,016 バイト＋定数で合計 87,803 バイト。STM32F072 の **128 KB 品（VB）なら収まる見込み**。64 KB 品は不可。残り約 43 KB に ULD のコード・TinyUSB・core・設定を入れる。**コード量は未実測**なので、基板の前に ULD＋TinyUSB＋core を F072 向けにビルドし `arm-none-eabi-size` で測る。足りなければ、TSC を使わない air だけ STM32G0B1（フラッシュが大きい）を検討する（推測、要確認）。
+- RAM は約 5.4 KB（16 KB の約 1/3）。ファームは RAM に写さずフラッシュから I2C へ直接送れる。
+- plant・touch16 とは**別のバイナリ**にする。生データ用に CDC を足すと MIDI＋CDC の複合デバイスになり、その大きさも測る。
 
-### 未確認・要確認
-データシートの値（電圧、I2C 速度、ファームの書き込み容量 約 90 KB の RAM／フラッシュ要求。F072 は 128 KB フラッシュ・16 KB RAM で足りない可能性がある）。**ここは重要**: VL53L5CX のファームは起動時に約 84 KB をセンサーに転送する必要があり、F072 のフラッシュに収まらない恐れがある（未確認）。MCU を F072 から F4 か G4 級に上げる必要が出るかもしれない。
+### MIDI への割り付けと設定
+- 仮想ケーブル 0: ノート、CC、ピッチベンド。最も近いゾーンの距離 → CC 16（距離の閾値でノートを鳴らすモードは既定オフ）、重心の左右・上下 → CC 17・18、近いゾーンの数 → CC 19。手が無いときは CC を 0 にするか保持するかを設定で選ぶ。
+- 64 ゾーンの生データは MIDI に載せない。調査用に CDC（または別の出力）で出す。
+- **設定は plant・touch16 と同じく ch1 の独自 CC（102〜）で行う（SysEx は使わない）**。割り付けは air の仕様書（作成予定）で決め、plant・touch16 と重ならないようにする。
+
+### 試作 exp-c
+STM32F072VB＋VL53L5CX、I2C、窓のカバー（クロストーク校正の手順が要る）。LPn・INT・I2C_RST を MCU に出す。**exp-c の前に、評価用小基板 VL53L5CX-SATEL で距離・速さ・照明の影響を測るのを勧める**（光学 LGA16 で手はんだはできない）。
+
+### 入手性（検索要約、2026-12-11）
+VL53L5CXV0GC/1 は DigiKey で Active、在庫約 3,300〜8,500 個、納期 22 週。SATEL 基板は DigiKey Japan と RS Japan にあり。1 年は買える見込み。秋月・スイッチサイエンス・Mouser・LCSC は未確認。
 
 ## English
 
-Status: design v0. Not hardware-tested, not datasheet-checked. A separate-thread check comes before the board (exp-c).
+Status: design v0.1, reflecting the separate-thread review (air_prox design v0 review, in the private claude-shared-docs repo). **The v0.1 changes are not yet reviewed.** No hardware or build-size measurement yet. No board (exp-c) until the review passes.
 
 ### Purpose
-Produce MIDI from hand/body motion in the air, without touching and without any current through the body (optical ranging only).
+MIDI from hand/body motion in the air, without touch and without current through the body (optical ranging only).
 
-### Sensor comparison (what could be found; verification noted)
-| Candidate | Method | Range / resolution | Verdict |
-|---|---|---|---|
-| **VL53L5CX** (ST) | Optical time-of-flight, 8×8 zones | up to 400 cm, up to 60 Hz, 65° diagonal FoV ([ST product page](https://www.st.com/en/imaging-and-photonics-solutions/vl53l5cx.html), from a search summary; the page itself returned 503 and the datasheet PDF was not read) | First choice |
-| VL53L8CX (ST) | Successor | daylight range 170 → 285 cm, low-power 4.5 → 1.6 mW ([ST community article](https://community.st.com/t5/developer-news/next-generation-multizone-time-of-flight-sensor-boosts-ranging/ba-p/690979), search summary); API nearly identical (Pololu) | Equal; choose by availability |
-| MGC3130 (Microchip) | Electric field (GestIC) | 0–10 cm (distributor); carrier 44–115 kHz overlaps our excitation band | Not used (range too short) |
-| BGT60TR13C (Infineon) | 60 GHz radar | discontinued (earlier survey), min 0.2 m | Not used |
-| Ultrasonic (HC-SR04 type) | Sound | not surveyed | Survey later (unverified) |
+### Sensors
+| Candidate | Content | Verdict |
+|---|---|---|
+| **VL53L5CX** (ST) | Optical ToF, 8×8 or 4×4 zones. **60 Hz at 4×4, only 15 Hz at 8×8.** Field 45° horizontal × 45° vertical (65° diagonal). Minimum 2 cm. One 3.3 V rail suffices for AVDD and IOVDD. I2C 400 kHz–1 MHz. Class 1 laser (940 nm). ULD may be used under BSD 3-clause | **First choice** |
+| VL53L8CX (ST) | Successor. Needs AVDD 3.3 V + CORE 1.8 V + IOVDD 1.2/1.8 V and level shifting to a 3.3 V MCU. Better in daylight, longer supply (search summary: Dec 2030 vs Jul 2028 for L5CX) | L5CX first (simpler); L8CX if needed |
+| MGC3130 | 0–10 cm; carrier overlaps our excitation band | Not used |
+| BGT60TR13C | Discontinued | Not used |
+| Ultrasonic | Not surveyed | Later comparison |
 
-Stock and 1-year availability are unchecked (the bom-sourcing stage).
+All sources are in the review document; some ST/distributor pages were not directly readable (noted there).
 
-### MIDI mapping (proposal; USB MIDI 1.0)
-- Virtual cable 0 (performance): notes, CC, pitch bend. Nearest-zone distance → CC 16 (optional distance-threshold note mode, off by default); centroid X/Y → CC 17/18; volume (count of near zones) → CC 19. With no hand in view CCs go to 0 (hold/zero selectable on the settings page).
-- The raw 64 zones are not sent as MIDI (64 CCs would flood the bus); a CDC or SysEx channel carries them for investigation.
-- Settings via SysEx (Web MIDI settings page), same style as plant and touch16.
+### Performance (datasheet values; not measured)
+- "400 cm max" is for a dark scene and a white target filling the view. At 5 klx with a 17 % grey target, 8×8 at 15 Hz reaches about 80 cm; a hand fills less of the view, so shorter. Target **2–60 cm indoors**; measuring under stage lighting (halogen emits much 940 nm) is an exp-c check item.
+- Default **4×4 at 60 Hz** (~17 ms per frame); 8×8 at 15 Hz (~67 ms) is slow for performance (guess). Processing works for 16 zones.
+- At 30 cm the view is about 25 cm wide (≈6 cm per 4×4 zone, ≈3 cm per 8×8 zone; calculated).
+- The ~84 KB firmware is sent over I2C at start-up, so boot takes 1–2 s.
 
-### Firmware (hardware-independent part to add under `core/`)
-8×8 distance/status arrays → nearest point, centroid, near-zone count, noise reduction (median + exponential smoothing). ST's ULD driver licence must be checked before use (unverified).
+### Power
+3.3 V LDO from USB 5 V with **≥150 mA headroom** for the sensor (313 mW continuous at 3.3 V; peaks +10 mA per rail). Pull-ups: 2.2 kΩ on SDA/SCL, 47 kΩ on INT/LPn/I2C_RST; thermal pad to GND; IOVDD up with or after AVDD.
 
-### Prototype exp-c (request written separately)
-STM32F072 (shared with plant/touch16) + VL53L5CX (or L8CX) + I2C; LDO from 3.3 V (AVDD/IOVDD per datasheet); window cover that does not block the light; LPn, RST, INT routed to the MCU.
+### MCU and firmware size
+- Firmware 86,016 bytes, constants total 87,803 bytes: fits the **128 KB STM32F072 (VB)**; the 64 KB part does not. About 43 KB remain for ULD code, TinyUSB, core and settings. **Code size is unmeasured**: before the board, build ULD + TinyUSB + core for F072 and measure with `arm-none-eabi-size`. If short, consider STM32G0B1 (more flash; air does not use TSC) (guess, to confirm).
+- RAM about 5.4 KB (1/3 of 16 KB); firmware can stream from flash to I2C without a RAM copy.
+- Build a **separate binary** from plant/touch16; adding CDC for raw data makes a MIDI+CDC composite device whose size must also be measured.
 
-### Unverified / to check
-Datasheet values (voltages, I2C speed). **Important:** the VL53L5CX firmware is uploaded to the sensor at start-up, roughly 84 KB (unverified), which may not fit the F072's 128 KB flash / 16 KB RAM. The MCU may need to move up to an F4/G4-class part.
+### MIDI mapping and settings
+- Virtual cable 0: notes, CC, pitch bend. Nearest-zone distance → CC 16 (distance-threshold note mode off by default); centroid X/Y → CC 17/18; near-zone count → CC 19; no hand → zero or hold (setting).
+- The 64-zone raw data is not MIDI; send it over CDC (or another channel) for investigation.
+- **Settings use ch1 custom CCs (102 onward) like plant and touch16 — no SysEx.** The air spec (to be written) assigns numbers that do not collide with the others.
+
+### Prototype exp-c
+STM32F072VB + VL53L5CX, I2C, window cover (crosstalk calibration procedure needed); route LPn, INT, I2C_RST to the MCU. **Before exp-c, measure range/speed/lighting with the VL53L5CX-SATEL evaluation board** (optical LGA16, not hand-solderable).
+
+### Availability (search summary, 2026-12-11)
+VL53L5CXV0GC/1: Active at DigiKey, about 3,300–8,500 in stock, 22-week lead time. SATEL board at DigiKey Japan and RS Japan. Likely buyable for a year. Akizuki, Switch Science, Mouser, LCSC unchecked.
