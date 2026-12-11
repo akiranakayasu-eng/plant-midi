@@ -132,6 +132,8 @@ static void iq_pipeline_touch(void)
     CHECK(ons == 1);
     CHECK(tc_sample_from_iq(&(iq_result){ .amplitude = 1e9 }) == 65535);
     CHECK(tc_sample_from_iq(&(iq_result){ .amplitude = -1 }) == 0);
+    CHECK(tc_sample_from_iq_falling(&(iq_result){ .amplitude = 300 }, 4095) == 3795);
+    CHECK(tc_sample_from_iq_falling(&(iq_result){ .amplitude = 5000 }, 4095) == 0);
 }
 
 int main(void)

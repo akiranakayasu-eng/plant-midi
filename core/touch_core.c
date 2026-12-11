@@ -86,3 +86,9 @@ uint16_t tc_sample_from_iq(const iq_result *r)
     if (a >= 65535.0) return 65535;
     return (uint16_t)(a + 0.5);
 }
+
+uint16_t tc_sample_from_iq_falling(const iq_result *r, uint16_t adc_max)
+{
+    uint16_t a = tc_sample_from_iq(r);
+    return a >= adc_max ? 0 : (uint16_t)(adc_max - a);
+}
