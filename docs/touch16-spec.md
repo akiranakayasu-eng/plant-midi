@@ -11,6 +11,7 @@ touch16 の USB MIDI 仕様 v0（2026-12-11）。信号処理は `core/touch_cor
 
 ### 検出（`core/` の振る舞い）
 - 入力は 100 Hz、ピンごとの値。触れると値が増える向きにそろえる（TSC の生の値が減る向きなら HAL で反転）。
+- 主な入力は I/Q 検出（`core/iq_demod`）の振幅。10 ms の 1 フレーム = 1 サンプルとし、`tc_sample_from_iq()` でカウント値に変換する（触れると体を通る電流が増え、振幅が増える）。容量式 TSC は比較用。
 - 触れた判定: ベースラインより「オン閾値」（既定 200 カウント）を超える。離した判定: オン閾値の 60 %（10–100 %）を下回る。判定が変わるには連続 3 サンプル（1–20）必要（デバウンス）。
 - 触れていない間、ベースラインは緩やかに追従する。60 秒触れたままのピンはベースラインを取り直して離した扱いにする。
 - ミュートは発音中のノートを Note Off で終え、その後は何も送らない。
@@ -42,6 +43,7 @@ touch16 USB MIDI spec v0 (2026-12-11). Signal processing is implemented and PC-t
 
 ### Detection (behavior of `core/`)
 - Input: one value per pin at 100 Hz, oriented so touching increases the value (invert in the HAL if the raw TSC count falls).
+- Primary input: the amplitude from the I/Q demodulator (`core/iq_demod`). One 10 ms frame = one sample, converted by `tc_sample_from_iq()` (a touch closes the loop through the body, so amplitude rises). Capacitive TSC is kept for comparison only.
 - Touched: value exceeds baseline by the on-threshold (default 200 counts). Released: below 60 % (10–100 %) of the on-threshold. A change needs 3 consecutive samples (1–20) to take effect (debounce).
 - While untouched the baseline drifts slowly. A pin held for 60 s is re-baselined and treated as released.
 - Mute ends sounding notes with Note Off, then sends nothing.
