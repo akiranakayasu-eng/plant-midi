@@ -78,3 +78,11 @@ size_t tc_push_frame(tc_state *s, const uint16_t samples[TC_PINS], uint32_t t_ms
     }
     return n;
 }
+
+uint16_t tc_sample_from_iq(const iq_result *r)
+{
+    double a = r->amplitude;
+    if (!(a > 0.0)) return 0;
+    if (a >= 65535.0) return 65535;
+    return (uint16_t)(a + 0.5);
+}

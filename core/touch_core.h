@@ -5,6 +5,7 @@
  * The HAL feeds one value per pin at 100 Hz, oriented so a touch RAISES the value
  * (invert the raw TSC count in the HAL if needed). See docs/touch16-spec.md. */
 
+#include "iq_demod.h"  /* iq_result */
 #include "plant_core.h" /* pc_event, PC_NOTE_ON, ... */
 
 enum {
@@ -43,6 +44,11 @@ typedef struct {
 
 tc_state tc_init(const tc_config *config); /* NULL = defaults; values clamped */
 uint8_t tc_pin_note(const tc_config *config, uint8_t pin);
+
+/* Converts one electrode's I/Q frame result (one frame = 10 ms = one 100 Hz sample)
+ * into the sample tc_push_frame expects: amplitude in ADC counts, rounded, clamped
+ * to 0..65535. A touch closes the loop through the body, so amplitude rises. */
+uint16_t tc_sample_from_iq(const iq_result *r);
 
 /* One 100 Hz frame. Writes at most max events (Note Off first within a pin
  * order); anything that does not fit is sent on a later call. Silent during

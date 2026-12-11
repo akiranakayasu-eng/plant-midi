@@ -1,6 +1,8 @@
 #include "touch_core.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
+#define PI_ 3.14159265358979323846
 
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "%s:%d: %s\n", __func__, __LINE__, #c); exit(1); } } while (0)
 
@@ -99,8 +101,42 @@ static void explicit_note_overrides_scale_and_full_buffer_defers(void)
     CHECK(n == 2 && e[0].type == PC_NOTE_ON);
 }
 
+/* End to end: synthetic 5 kHz carrier on 20 kHz ADC -> I/Q frames -> touch events. */
+static uint16_t iq_frame_sample(iq_state *iq, double amp, double hum)
+{
+    iq_result r; bool done = false;
+    for (int n = 0; n < 200; n++) {
+        double v = 2048.0 + amp * cos(PI_ / 2.0 * n) + hum * sin(2.0 * PI_ * 50.0 * n / 20000.0);
+        done = iq_push(iq, (uint16_t)(v + 0.5), 4095, &r);
+    }
+    CHECK(done);
+    return tc_sample_from_iq(&r);
+}
+
+static void iq_pipeline_touch(void)
+{
+    tc_state s = tc_init(NULL); iq_state iq = iq_init(200);
+    pc_event e[TC_MAX_EVENTS_PER_CALL]; uint32_t t = 0; size_t n;
+    for (; t <= TC_CALIBRATION_MS; t += 10) {
+        uint16_t smp[TC_PINS];
+        for (int i = 0; i < TC_PINS; i++) smp[i] = iq_frame_sample(&iq, 300, 500);
+        CHECK(tc_push_frame(&s, smp, t, e, TC_MAX_EVENTS_PER_CALL) == 0);
+    }
+    size_t ons = 0;
+    for (int i = 0; i < 10; i++, t += 10) {
+        uint16_t smp[TC_PINS];
+        for (int p = 0; p < TC_PINS; p++) smp[p] = iq_frame_sample(&iq, p == 3 ? 800 : 300, 500);
+        n = tc_push_frame(&s, smp, t, e, TC_MAX_EVENTS_PER_CALL);
+        for (size_t k = 0; k < n; k++) if (e[k].type == PC_NOTE_ON) ons++;
+    }
+    CHECK(ons == 1);
+    CHECK(tc_sample_from_iq(&(iq_result){ .amplitude = 1e9 }) == 65535);
+    CHECK(tc_sample_from_iq(&(iq_result){ .amplitude = -1 }) == 0);
+}
+
 int main(void)
 {
+    iq_pipeline_touch();
     silent_during_calibration_and_idle();
     touch_and_release_with_debounce();
     glitch_shorter_than_debounce_is_ignored();
@@ -108,6 +144,6 @@ int main(void)
     stuck_touch_is_released_and_rebaselined();
     mute_ends_sounding_notes_and_stays_silent();
     explicit_note_overrides_scale_and_full_buffer_defers();
-    puts("7 touch tests passed");
+    puts("8 touch tests passed");
     return 0;
 }
