@@ -4,7 +4,7 @@
 
 ## 日本語
 
-状態: 設計案 v0.1（別スレッドの点検を反映）。**変更はまだ点検していない。** 方式は exp-a の近接測定のあとで確定する。**電極に触れたときの電流の上限は Akira さんの判断待ち**（下記）。
+状態: 設計案 v0.1（別スレッドの点検を反映）。**変更はまだ点検していない。** 方式は exp-a の近接測定のあとで確定する。電極に触れたときの電流は 10 µA 以下（Akira さん決定、下記）。
 
 ### 目的
 アンテナに近づけた手の距離を連続値で MIDI にする。触れず、体に直流を流さない。
@@ -24,10 +24,10 @@
 - 2 本の電極なら **FDC2212（2 チャンネル、WSON 12）**で足りる。FDC2214 は 4 チャンネル（WQFN 16）。どちらも 4×4 mm の足なしパッケージ。I2C は 400 kHz まで、電源 2.7〜3.6 V。
 - 14 ビット CC は CC 20（上位）/ CC 52（下位）（MIDI の決まり）。
 
-### 安全（要判断）
+### 安全
 電極は 1.2〜1.8 V（ピーク）で振動する。むき出しの電極に触れると、1.8 V・1 MHz・体の対地容量 100 pF の仮定で約 1 mA（ピーク、計算・推測）。touch16 の合計 10 µA の枠には入らない。MHz 帯の電流が体に及ぼす作用は直流や低周波と違うが、根拠の規格値は未確認。
 - 設計方針（暫定）: **アンテナは絶縁して、触れても金属に届かない形にする**。触れたときの電流を計算して書く。容量の小さい ESD 保護を入れる。
-- 上限の決め方は Akira さんの判断（カードで聞く）。
+- **決定（Akira さん 12/11）: 触れたときの電流は 10 µA 以下にそろえる**（touch16 と同じ。絶縁した電極で）。感度・距離が下がる可能性は exp-d で測る。駆動電流は FDC の IDRIVE の最小（16 µA）と電極の絶縁容量から計算して確かめる（未計算）。
 
 ### MIDI への割り付けと設定
 電極 1（ピッチ）→ CC 20/52（または連続ピッチ用にノート＋ピッチベンド）、電極 2（音量）→ CC 21。手が無いときの値、距離の校正（基準値と最大）、平滑は、ch1 の独自 CC（plant・touch16 と同じ流儀、SysEx は使わない）で設定する。
@@ -40,7 +40,7 @@ FDC2214 は ti.com で ACTIVE。FDC2214RGHR は DigiKey で在庫約 7,100 個�
 
 ## English
 
-Status: design v0.1, reflecting the separate-thread review. **The changes are not yet reviewed.** The method is fixed after exp-a's proximity measurement. **The current limit for touching an electrode awaits Akira's decision** (below).
+Status: design v0.1, reflecting the separate-thread review. **The changes are not yet reviewed.** The method is fixed after exp-a's proximity measurement. Touch current is limited to 10 µA (Akira's decision, below).
 
 ### Purpose
 Turn the distance of a hand near an antenna into continuous MIDI, with no touch and no DC through the body.
@@ -60,10 +60,10 @@ Turn the distance of a hand near an antenna into continuous MIDI, with no touch 
 - For two electrodes the **FDC2212 (2 channels, WSON-12)** suffices; FDC2214 has 4 (WQFN-16); both are 4×4 mm leadless. I2C up to 400 kHz, supply 2.7–3.6 V.
 - 14-bit CC: CC 20 (MSB) / CC 52 (LSB) per MIDI convention.
 
-### Safety (decision needed)
+### Safety
 The electrode swings at 1.2–1.8 V peak. Touching a bare electrode gives about 1 mA peak (assuming 1.8 V, 1 MHz, 100 pF body capacitance; calculated/guessed), far beyond touch16's 10 µA total. The effect of MHz currents on the body differs from DC/low frequency, but the standard's values were not read.
 - Provisional design rule: **insulate the antenna so touching never reaches metal**; calculate and document the touch current; add low-capacitance ESD protection.
-- How to set the limit is Akira's decision (asked by card).
+- **Decided (Akira, 2026-12-11): touch current is limited to 10 µA or less** (same as touch16, with an insulated electrode). Any loss of sensitivity or distance is measured on exp-d. Check the drive current against the minimum FDC IDRIVE (16 µA) and the insulation capacitance (not yet calculated).
 
 ### MIDI mapping and settings
 Electrode 1 (pitch) → CC 20/52 (or note + pitch bend for continuous pitch); electrode 2 (volume) → CC 21. No-hand behaviour, distance calibration (baseline and maximum) and smoothing are set via ch1 custom CCs (same style as plant/touch16; no SysEx).
