@@ -3,3 +3,4 @@ core/test/test_core
 *.tmp
 core/test/test_touch
 core/test/test_iq
+core/test/test_usb_midi
