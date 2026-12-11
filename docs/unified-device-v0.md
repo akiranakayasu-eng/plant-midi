@@ -2,7 +2,17 @@
 
 ## 日本語
 
-接触・非接触・空中操作を 1 台にまとめる全体設計案 v0.1（2026-12-11）。別スレッドの Fable 点検（USB-IF、Linux、TinyUSB、Microchip DS40001667E、ST DS13754、Infineon、NIME 2014、MaKey MaKey の回路図などを読んだ）の事実と計算の推測を、「点検の反映」に書いた。状態: 案。数値は未検証で、別スレッドの Fable チェックを通るまで確定しない。事実（出典あり）、推測、未調査を分けて書く。
+接触・非接触・空中操作を 1 台にまとめる全体設計案 v0.2（2026-12-11、機能ごとに別デバイスに決定）。別スレッドの Fable 点検（USB-IF、Linux、TinyUSB、Microchip DS40001667E、ST DS13754、Infineon、NIME 2014、MaKey MaKey の回路図などを読んだ）の事実と計算の推測を、「点検の反映」に書いた。状態: 案。数値は未検証で、別スレッドの Fable チェックを通るまで確定しない。事実（出典あり）、推測、未調査を分けて書く。
+
+### 決定（2026-12-11 Akira さん）: 機能ごとに別デバイス
+1 台にまとめず、機能ごとの別デバイスにする。1 台案は、干渉・電流制限の違い・ピンと CPU の余裕・1 か所の不具合が全体に響くリスクがあるため見送る（下の 1 台案は、将来の選択肢として残す）。
+| デバイス | 役割 | 状態 |
+| --- | --- | --- |
+| plant | 植物 1 本（＋光）。接点 2 つ、励起 0.5〜2 kHz の I/Q。電流 3.3 µA 以下（1 MΩ ×2） | 試作 exp-a から |
+| touch16 | 触れる物 16 本。常時励起＋電極ごとのバッファ＋ADC スキャン、抵抗式（I/Q）を主。電流 10 µA 以下（330 kΩ ×2） | 試作 exp-b から |
+| air | 空中の手の位置。ToF（VL53L5CX、8×8、60 Hz）を部品として使う小さな基板 | 部品のみで作れるので、plant・touch16 の次に置く |
+| prox | 近づく手の連続値（テルミン式）。短い固定のシールド付き電極専用 | exp-a・exp-b の測定で近接の感度を確かめてから |
+共通の土台: 同じ MCU 系（STM32）、USB MIDI の共通コード（記述子、設定の保存、CC・SysEx）、Web MIDI の設定ページ、KiCad の部品ライブラリとアナログ I/Q のブロック。PC には、デバイスごとに別の MIDI 機器として見える（モード切替は要らない）。順番の入れ替えは最終性能に影響しないので、私が決めた。
 
 ### 1. 解釈と前提
 - 目的は、植物・触れる物・手の近づき・空中の動きを、1 つの機器で音楽の入力にすること。機能によっては複数機器でもよいが、可能なら 1 台にして切り替える（Akira さん 2026-12-11）。
@@ -81,7 +91,17 @@
 
 ## English
 
-Unified design proposal v0.1 (2026-12-11), revised after a separate Fable review (facts and computed guesses are in "Review incorporated"), combining contact, non-contact and mid-air input in one device. Status: proposal. Numbers are unverified and not final until a separate Fable review. Facts (with sources), guesses and unsurveyed items are kept apart.
+Unified design proposal v0.2 (2026-12-11; decided to use separate devices per function), revised after a separate Fable review (facts and computed guesses are in "Review incorporated"), combining contact, non-contact and mid-air input in one device. Status: proposal. Numbers are unverified and not final until a separate Fable review. Facts (with sources), guesses and unsurveyed items are kept apart.
+
+### Decision (Akira, 2026-12-11): separate devices per function
+No single device; one device per function. The one-device plan is set aside because of interference, differing current limits, pin and CPU headroom, and one fault affecting everything (it stays below as a future option).
+| Device | Role | Status |
+| --- | --- | --- |
+| plant | One plant (+ light). Two contacts, I/Q at 0.5–2 kHz. 3.3 µA or less (2 × 1 MΩ) | from prototype exp-a |
+| touch16 | 16 touchable objects. Continuous excitation + per-electrode buffers + ADC scan, resistive I/Q primary. 10 µA or less (2 × 330 kΩ) | from prototype exp-b |
+| air | Mid-air hand position. A small board using a ToF part (VL53L5CX, 8×8, 60 Hz) | parts-only, so after plant and touch16 |
+| prox | Continuous values for an approaching hand (theremin-like), dedicated short shielded electrodes | after exp-a/exp-b measure proximity sensitivity |
+Shared platform: the same MCU family (STM32), shared USB MIDI code (descriptors, settings persistence, CC and SysEx), the Web MIDI settings page, the KiCad part library and the analog I/Q block. On the PC each device appears as its own MIDI device (no mode switching). The order does not affect final performance, so I decided it.
 
 ### 1. Interpretation and assumptions
 - Goal: use plants, touchable objects, approaching hands and mid-air motion as music input in one device. Several devices are acceptable by function, but one switchable device is preferred (Akira, 2026-12-11).
