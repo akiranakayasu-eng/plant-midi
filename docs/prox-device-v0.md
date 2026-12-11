@@ -1,62 +1,75 @@
-# prox: 近接（テルミン的）デバイス 設計 v0 / proximity (theremin-like) device design v0
+# prox: 近接（テルミン的）デバイス 設計 v0.1 / proximity (theremin-like) device design v0.1
 
 [日本語](#日本語) | [English](#english)
 
 ## 日本語
 
-状態: 設計案 v0。実機・データシート照合は未了。exp-a の近接成分の測定結果を見て方式を確定してから試作 exp-d に進む。
+状態: 設計案 v0.1（別スレッドの点検を反映）。**変更はまだ点検していない。** 方式は exp-a の近接測定のあとで確定する。**電極に触れたときの電流の上限は Akira さんの判断待ち**（下記）。
 
 ### 目的
-アンテナに近づけた手の距離（0〜数十 cm）を連続値で MIDI にする。触れず、体に直流を流さない。
+アンテナに近づけた手の距離を連続値で MIDI にする。触れず、体に直流を流さない。
 
-### 方式の比較
-| 方式 | 中身 | 長所 | 短所・未確認 |
-|---|---|---|---|
-| A. 抵抗・容量の I/Q（exp-a と同じ測り方） | 短いシールド付き電極に kHz の励起 | 回路が plant と共通で、部品が少ない | 近接の変化が 0.2〜0.5 %（長い線）。専用の短い電極でどこまで稼げるか未測定 |
-| **B. LC 共振の容量デジタル変換（TI FDC2112/2114/2212/2214）** | アンテナ＋インダクタの共振周波数の変化を 28 ビットで読む | 励起 10 kHz〜10 MHz、最大 13.3 ksps（2112/2114）か 4.08 ksps（2212/2214）、4 チャンネルまで（[TI データシート](https://www.ti.com/document-viewer/FDC2212/datasheet/mechanical_packaging_and_orderable_information)の検索要約）。I2C。ピッチ・音量の 2 本の電極に使える | シールド駆動・I2C の詳細・入手性・ライセンスは未確認。LC の部品選びと配線容量の影響を試作で測る |
-| C. 古典テルミン（LC 発振器のうなり） | 2 発振器のヘテロダイン | 反応が速い、音が連続 | アナログ調整が難しく、MIDI 化に周波数カウンタが要る。方式 B で足りれば不要 |
+### 方式
+| 方式 | 内容 | 判断 |
+|---|---|---|
+| A. 抵抗・容量の I/Q（exp-a と同じ） | kHz の励起、短い電極 | 近接の変化は長い線で 0.2〜0.5 %。専用電極での実測を exp-a で |
+| **B. LC 共振の容量デジタル変換（TI FDC2x1x）** | 共振周波数の変化を最大 28 ビットで読む | **第一候補（妥当と点検済み）** |
+| C. 古典テルミン | 2 発振器のうなり | B で足りれば不要 |
 
-### 暫定の推し
-**方式 B（FDC2214 級）を第一候補**。理由: 空中の手の距離という目的に対して感度の余裕が最も大きい見込みで、I2C のデジタル値がそのまま MIDI に載る。ただし、方式 A の近接測定（exp-a）で十分なら部品が減るので、exp-a の測定結果を見てから決める。（この見込みは推測。実測前。）
+### FDC2x1x の事実と設計への反映
+- **シールド駆動は無い**（内蔵は FDC1004）。電極の裏に GND の板があると感度が大きく落ちる（TI SNOA940A）。→ シールドなしの短い配線を基本にし、GND は電極から離す。駆動シールドが要るなら外付けバッファで作り、試作で比べる。
+- **検出距離は電極の大きさしだい**: 四角い銅板で 約 1 cm² → 16 cm、25 cm² → 30 cm、81 cm² → 48 cm、144 cm² → 60 cm（SNOA940A 図 3、手を検出できた距離）。音程を連続で操れる距離はもっと短いはず（推測）。→ 目標距離と電極の大きさを組で決める（5×5〜9×9 cm 以上）。
+- **速さと分解能は両立しない**: 4.08 kSPS は 1 チャンネルのとき。最大分解能では 1 本約 26 ms、2 本で約 19 Hz。1 本 5 ms（2 本で 100 Hz）なら RCOUNT は約 12,500（計算）。→ 更新速度の目標を 100 Hz とし、そのときの分解能を exp-d で測る。
+- **基準クロック**: 精度が要るなら外部クロック（2〜40 MHz）。→ exp-d で CLKIN に MCU のクロック出力をつなげる配線を用意し、内蔵と比べる。
+- 2 本の電極なら **FDC2212（2 チャンネル、WSON 12）**で足りる。FDC2214 は 4 チャンネル（WQFN 16）。どちらも 4×4 mm の足なしパッケージ。I2C は 400 kHz まで、電源 2.7〜3.6 V。
+- 14 ビット CC は CC 20（上位）/ CC 52（下位）（MIDI の決まり）。
 
-### 安全
-体に直流を流さない（容量結合のみ、MHz 帯の変位電流）。設計の上限は plant・touch16 と同じ扱いで、電極に流れる電流を計算して書く（未計算）。
+### 安全（要判断）
+電極は 1.2〜1.8 V（ピーク）で振動する。むき出しの電極に触れると、1.8 V・1 MHz・体の対地容量 100 pF の仮定で約 1 mA（ピーク、計算・推測）。touch16 の合計 10 µA の枠には入らない。MHz 帯の電流が体に及ぼす作用は直流や低周波と違うが、根拠の規格値は未確認。
+- 設計方針（暫定）: **アンテナは絶縁して、触れても金属に届かない形にする**。触れたときの電流を計算して書く。容量の小さい ESD 保護を入れる。
+- 上限の決め方は Akira さんの判断（カードで聞く）。
 
-### MIDI への割り付け（案）
-- 電極 1（ピッチ）→ CC 20（14 ビットにするなら CC 20/52）、または MIDI ノート＋ピッチベンド（連続ピッチ用）。電極 2（音量）→ CC 21。
-- 手が無いときの値（保持／0）、近づく距離の校正（ベースラインと最大）、平滑は設定ページで。
+### MIDI への割り付けと設定
+電極 1（ピッチ）→ CC 20/52（または連続ピッチ用にノート＋ピッチベンド）、電極 2（音量）→ CC 21。手が無いときの値、距離の校正（基準値と最大）、平滑は、ch1 の独自 CC（plant・touch16 と同じ流儀、SysEx は使わない）で設定する。
 
-### 試作 exp-d（依頼書は別途）
-STM32F072（共通）＋ FDC2214（または 2114）＋ アンテナ 2 本用のコネクター＋シールド。インダクタ・コンデンサを差し替えられる形（共振周波数を測定で選ぶ）。
+### 試作 exp-d
+STM32F072＋FDC2212（または 2214）＋電極 2 本のコネクター。インダクタとコンデンサを差し替えられる形（共振周波数を測って選ぶ）。外部クロック用の配線。
 
-### 未確認・要確認
-FDC2x1x の詳細（シールド、I2C、入手）、LC 値の選び方、環境（手以外・人の動き）の影響、既存のテルミン系作例との比較。
+### 入手性
+FDC2214 は ti.com で ACTIVE。FDC2214RGHR は DigiKey で在庫約 7,100 個、納期 18 週（検索要約）。2 社目は bom-sourcing で確認する。
 
 ## English
 
-Status: design v0. Not hardware-tested or datasheet-checked. The method is fixed after exp-a's proximity measurement; then prototype exp-d.
+Status: design v0.1, reflecting the separate-thread review. **The changes are not yet reviewed.** The method is fixed after exp-a's proximity measurement. **The current limit for touching an electrode awaits Akira's decision** (below).
 
 ### Purpose
-Turn the distance of a hand near an antenna (0 to tens of cm) into continuous MIDI, with no touch and no DC through the body.
+Turn the distance of a hand near an antenna into continuous MIDI, with no touch and no DC through the body.
 
-### Method comparison
-| Method | Content | Pro | Con / unverified |
-|---|---|---|---|
-| A. Resistive/capacitive I/Q (as exp-a) | kHz excitation on a short shielded electrode | Shares circuit with plant; few parts | Proximity change is only 0.2–0.5 % on long leads; short dedicated electrode not yet measured |
-| **B. LC-resonance capacitance-to-digital (TI FDC2112/2114/2212/2214)** | Reads the resonance shift of antenna + inductor at up to 28 bits | Excitation 10 kHz–10 MHz, up to 13.3 ksps (2112/2114) or 4.08 ksps (2212/2214), up to 4 channels ([TI datasheet](https://www.ti.com/document-viewer/FDC2212/datasheet/mechanical_packaging_and_orderable_information), search summary). I2C. Two electrodes for pitch and volume | Shield drive, I2C details, availability and licence unverified. LC parts and lead capacitance need a prototype |
-| C. Classic theremin (LC oscillator beat) | Two-oscillator heterodyne | Fast, continuous | Hard analog tuning; needs a frequency counter for MIDI; unnecessary if B suffices |
+### Methods
+| Method | Content | Verdict |
+|---|---|---|
+| A. Resistive/capacitive I/Q (as exp-a) | kHz excitation, short electrode | 0.2–0.5 % change on long leads; measure a dedicated electrode in exp-a |
+| **B. LC-resonance capacitance-to-digital (TI FDC2x1x)** | Reads the resonance shift at up to 28 bits | **First choice (reviewed as sound)** |
+| C. Classic theremin | Two-oscillator beat | Unneeded if B suffices |
 
-### Provisional pick
-**Method B (FDC2214 class) first.** It likely has the most sensitivity margin for hand distance in the air and its I2C values go straight to MIDI. If exp-a's proximity measurement is enough, A saves parts, so decide after exp-a. (This is a guess before any measurement.)
+### FDC2x1x facts and what they change
+- **No driven shield** (FDC1004 has one). A grounded plate behind the electrode strongly reduces sensitivity (TI SNOA940A). → Use short unshielded wiring and keep GND away from the electrode; if a driven shield is needed, build it with an external buffer and compare on the prototype.
+- **Detection distance depends on electrode size**: square copper plate, ~1 cm² → 16 cm, 25 cm² → 30 cm, 81 cm² → 48 cm, 144 cm² → 60 cm (SNOA940A fig. 3, hand detectable). Distance for continuous pitch control should be shorter (guess). → Fix target distance and electrode size together (5×5 to 9×9 cm or larger).
+- **Speed and resolution trade off**: 4.08 kSPS is for one channel. At full resolution one channel takes about 26 ms (two channels ≈19 Hz); 5 ms per channel (100 Hz for two) needs RCOUNT ≈12,500 (calculated). → Target 100 Hz and measure the resulting resolution on exp-d.
+- **Reference clock**: an external clock (2–40 MHz) is recommended for accuracy. → Provide a CLKIN connection from an MCU clock output on exp-d and compare with the internal oscillator.
+- For two electrodes the **FDC2212 (2 channels, WSON-12)** suffices; FDC2214 has 4 (WQFN-16); both are 4×4 mm leadless. I2C up to 400 kHz, supply 2.7–3.6 V.
+- 14-bit CC: CC 20 (MSB) / CC 52 (LSB) per MIDI convention.
 
-### Safety
-No DC through the body (capacitive coupling only, MHz displacement current). The same treatment as plant/touch16 applies: calculate and document the electrode current (not yet calculated).
+### Safety (decision needed)
+The electrode swings at 1.2–1.8 V peak. Touching a bare electrode gives about 1 mA peak (assuming 1.8 V, 1 MHz, 100 pF body capacitance; calculated/guessed), far beyond touch16's 10 µA total. The effect of MHz currents on the body differs from DC/low frequency, but the standard's values were not read.
+- Provisional design rule: **insulate the antenna so touching never reaches metal**; calculate and document the touch current; add low-capacitance ESD protection.
+- How to set the limit is Akira's decision (asked by card).
 
-### MIDI mapping (proposal)
-Electrode 1 (pitch) → CC 20 (CC 20/52 for 14 bits) or note + pitch bend for continuous pitch; electrode 2 (volume) → CC 21. Behaviour with no hand (hold/zero), range calibration (baseline and maximum) and smoothing on the settings page.
+### MIDI mapping and settings
+Electrode 1 (pitch) → CC 20/52 (or note + pitch bend for continuous pitch); electrode 2 (volume) → CC 21. No-hand behaviour, distance calibration (baseline and maximum) and smoothing are set via ch1 custom CCs (same style as plant/touch16; no SysEx).
 
-### Prototype exp-d (request written separately)
-STM32F072 (shared) + FDC2214 (or 2114) + connectors for two antennas + shield; inductor and capacitor swappable (pick the resonance by measurement).
+### Prototype exp-d
+STM32F072 + FDC2212 (or 2214) + connectors for two electrodes; swappable inductor and capacitor (pick the resonance by measurement); external-clock wiring.
 
-### Unverified
-FDC2x1x details (shield, I2C, stock), choice of LC values, influence of other bodies and surroundings, comparison with existing theremin-type builds.
+### Availability
+FDC2214 is ACTIVE on ti.com; FDC2214RGHR at DigiKey about 7,100 in stock, 18-week lead time (search summary). A second source is checked in bom-sourcing.
