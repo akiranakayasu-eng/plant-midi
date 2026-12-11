@@ -24,10 +24,12 @@
 - 2 本の電極なら **FDC2212（2 チャンネル、WSON 12）**で足りる。FDC2214 は 4 チャンネル（WQFN 16）。どちらも 4×4 mm の足なしパッケージ。I2C は 400 kHz まで、電源 2.7〜3.6 V。
 - 14 ビット CC は CC 20（上位）/ CC 52（下位）（MIDI の決まり）。
 
-### 安全
-電極は 1.2〜1.8 V（ピーク）で振動する。むき出しの電極に触れると、1.8 V・1 MHz・体の対地容量 100 pF の仮定で約 1 mA（ピーク、計算・推測）。touch16 の合計 10 µA の枠には入らない。MHz 帯の電流が体に及ぼす作用は直流や低周波と違うが、根拠の規格値は未確認。
-- 設計方針（暫定）: **アンテナは絶縁して、触れても金属に届かない形にする**。触れたときの電流を計算して書く。容量の小さい ESD 保護を入れる。
-- **決定（Akira さん 12/11）: 触れたときの電流は 10 µA 以下にそろえる**（touch16 と同じ。絶縁した電極で）。感度・距離が下がる可能性は exp-d で測る。駆動電流は FDC の IDRIVE の最小（16 µA）と電極の絶縁容量から計算して確かめる（未計算）。
+### 安全（再点検を反映。この節の変更は未点検）
+- 触れたときの電流は **電極の電圧 × 2π × 周波数 × 結合容量**で決まる（FDC の駆動電流 IDRIVE では決まらない。前の版の「IDRIVE の最小と絶縁容量から計算」は誤り）。むき出しの電極に 1.8 V・1 MHz・体の対地容量 100 pF で触れると約 1 mA（ピーク、計算）。
+- **決定（Akira さん 12/11）: touch16 と同じ決まり**（全電極の合計 10 µA 以下、体が GND につながっていても、単一故障を含めて）。電極 2 本なら各 5 µA 以下。10 µA は **ピークで数える**（安全側。touch16 と同じ。この選択は点検で未定とされたため、反対があれば直す）。
+- 計算の目安（点検文書より）: 1.8 V・1 MHz では電極と体の間の直列容量が 0.44 pF 以下でないと各 5 µA を守れず、絶縁だけでは 5×5 cm・厚さ 10 mm でも約 75 µA。100 kHz・1.8 V なら各 4.4 pF（2 個直列で 2.2 pF）、100 kHz・1.2 V なら 5×5 cm・絶縁 10 mm でちょうど 5 µA。
+- 設計: **電極と回路の間に直列コンデンサ 2 個（C0G）を入れ、部品で電流を保証**する。励起は **100 kHz 以下**を目安にする。単一故障（コンデンサ短絡、絶縁の破れ、共振コンデンサの開放による周波数上昇、振幅上昇）ごとの合計電流を表にして書く（未計算）。
+- 影響: この条件では TI の距離の図（MHz 帯）は当てはまらず、電極 5 pF の仮定で感度は約 1/11 以下に落ちる。**方式 A（exp-a の測り方）との比較が前より重要**。exp-a の近接測定の結果を見て、方式 B を続けるか決める。容量の小さい ESD 保護も入れる。
 
 ### MIDI への割り付けと設定
 電極 1（ピッチ）→ CC 20/52（または連続ピッチ用にノート＋ピッチベンド）、電極 2（音量）→ CC 21。手が無いときの値、距離の校正（基準値と最大）、平滑は、ch1 の独自 CC（plant・touch16 と同じ流儀、SysEx は使わない）で設定する。
@@ -60,10 +62,12 @@ Turn the distance of a hand near an antenna into continuous MIDI, with no touch 
 - For two electrodes the **FDC2212 (2 channels, WSON-12)** suffices; FDC2214 has 4 (WQFN-16); both are 4×4 mm leadless. I2C up to 400 kHz, supply 2.7–3.6 V.
 - 14-bit CC: CC 20 (MSB) / CC 52 (LSB) per MIDI convention.
 
-### Safety
-The electrode swings at 1.2–1.8 V peak. Touching a bare electrode gives about 1 mA peak (assuming 1.8 V, 1 MHz, 100 pF body capacitance; calculated/guessed), far beyond touch16's 10 µA total. The effect of MHz currents on the body differs from DC/low frequency, but the standard's values were not read.
-- Provisional design rule: **insulate the antenna so touching never reaches metal**; calculate and document the touch current; add low-capacitance ESD protection.
-- **Decided (Akira, 2026-12-11): touch current is limited to 10 µA or less** (same as touch16, with an insulated electrode). Any loss of sensitivity or distance is measured on exp-d. Check the drive current against the minimum FDC IDRIVE (16 µA) and the insulation capacitance (not yet calculated).
+### Safety (review reflected; this section is not yet reviewed)
+- Touch current is set by **electrode voltage × 2π × frequency × coupling capacitance**, not by the FDC drive current IDRIVE (the earlier "compute from the minimum IDRIVE and insulation capacitance" was wrong). Touching a bare electrode at 1.8 V, 1 MHz with 100 pF body capacitance gives about 1 mA peak (calculated).
+- **Decided (Akira, 2026-12-11): same rule as touch16** — total over all electrodes ≤ 10 µA, body grounded, including a single fault. Two electrodes → 5 µA each. 10 µA is **counted as peak** (conservative, same as touch16; the review left this open, so change it if there is an objection).
+- Rules of thumb (from the review): at 1.8 V and 1 MHz the series capacitance to the body must be ≤0.44 pF to keep 5 µA each; insulation alone gives about 75 µA even for 5×5 cm at 10 mm. At 100 kHz and 1.8 V, 4.4 pF each (2.2 pF for two in series); at 100 kHz and 1.2 V, a 5×5 cm electrode with 10 mm insulation gives exactly 5 µA.
+- Design: **two series capacitors (C0G) between the electrode and the circuit guarantee the current by parts**; keep excitation **≤100 kHz**. Tabulate total current per single fault (shorted capacitor, insulation breakdown, frequency rise from an open resonant capacitor, amplitude rise) — not yet calculated.
+- Consequence: under this rule TI's distance chart (MHz band) no longer applies and sensitivity drops to about 1/11 or less (assuming a 5 pF electrode). **Comparison with method A (exp-a's approach) matters more than before**; decide whether to keep method B after exp-a's proximity measurement. Add low-capacitance ESD protection.
 
 ### MIDI mapping and settings
 Electrode 1 (pitch) → CC 20/52 (or note + pitch bend for continuous pitch); electrode 2 (volume) → CC 21. No-hand behaviour, distance calibration (baseline and maximum) and smoothing are set via ch1 custom CCs (same style as plant/touch16; no SysEx).
