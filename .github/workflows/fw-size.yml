@@ -1,0 +1,32 @@
+name: fw-size
+# Measures how large TinyUSB (MIDI+CDC) and the plant-midi core are for an STM32F072 (Cortex-M0).
+# Measurement only; not a product build. VL53L5CX ULD code is NOT included (see docs/air-device-v0.md).
+on:
+  pull_request:
+    paths: [".github/workflows/fw-size.yml", "fwsize/**"]
+  workflow_dispatch:
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
+      - run: |
+          git clone --depth 1 https://github.com/hathach/tinyusb.git /tmp/tinyusb
+          git clone --depth 1 https://github.com/STMicroelectronics/cmsis_device_f0.git /tmp/cmsis_device_f0
+          git clone --depth 1 https://github.com/ARM-software/CMSIS_5.git /tmp/CMSIS_5
+      - name: core + libm link size
+        run: |
+          F="-mcpu=cortex-m0 -mthumb -Os -ffunction-sections -fdata-sections -std=c99"
+          arm-none-eabi-gcc $F -Icore -Wl,--gc-sections --specs=nano.specs --specs=nosys.specs \
+            core/plant_core.c core/scales.c core/touch_core.c core/iq_demod.c core/usb_midi.c fwsize/fw_size_main.c -lm -o /tmp/core.elf
+          arm-none-eabi-size /tmp/core.elf
+      - name: TinyUSB (MIDI+CDC) size
+        run: |
+          F="-mcpu=cortex-m0 -mthumb -Os -ffunction-sections -fdata-sections -std=gnu99 -DSTM32F072xB -Ifwsize -I/tmp/tinyusb/src -I/tmp/cmsis_device_f0/Include -I/tmp/CMSIS_5/CMSIS/Core/Include"
+          mkdir -p /tmp/o
+          for f in tinyusb/src/tusb.c tinyusb/src/common/tusb_fifo.c tinyusb/src/device/usbd.c tinyusb/src/device/usbd_control.c tinyusb/src/class/midi/midi_device.c tinyusb/src/class/cdc/cdc_device.c tinyusb/src/portable/st/stm32_fsdev/dcd_stm32_fsdev.c; do
+            arm-none-eabi-gcc $F -c /tmp/$f -o /tmp/o/$(basename $f).o || echo "FAILED $f"
+          done
+          arm-none-eabi-size /tmp/o/*.o
+          arm-none-eabi-size -t /tmp/o/*.o | tail -1
