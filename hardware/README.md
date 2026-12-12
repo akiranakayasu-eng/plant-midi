@@ -20,6 +20,7 @@ exp_a と exp_b は、電極を通して人の体に弱い電流が流れる回�
 
 - exp_b の設計上の上限は、全端子の合計で 10 µA 以下（抵抗 1 本が開放・短絡しても）。計算だけで、実測していません。オペアンプの故障は対象外で、その場合は約 33 µA になる計算です。計算は [`exp_b/docs/`](exp_b/docs/)（`python3 fault_sweep.py`）。
 - exp_a の設計上の上限は 3.3 µA です（直列の抵抗で制限。実測していません）。
+- 10 µA は、基板が電極に出す電流の上限です。人が電極に触れる試験は、バッテリー駆動のノート PC か USB アイソレーターにつないで行ってください（PC の電源アダプターや USB の GND 経由で別の電流経路ができないように）。
 
 ### 未確認の点
 
@@ -63,6 +64,7 @@ exp_a and exp_b pass a small current through the human body via the electrodes. 
 
 - exp_b is designed to keep the total over all terminals at 10 µA or less, including any single resistor open or short. This is calculated, not measured. An op-amp failure is out of scope (about 33 µA by calculation). See [`exp_b/docs/`](exp_b/docs/) (`python3 fault_sweep.py`).
 - exp_a is designed for 3.3 µA or less (limited by series resistors; not measured).
+- 10 µA is the upper limit of the current the board puts out to the electrodes. Run any test in which a person touches the electrodes with a battery-powered laptop or through a USB isolator, so that no other current path forms through a power adapter or the USB ground.
 
 ### Not verified
 
