@@ -33,7 +33,7 @@
 ### 5. チャットの共有プラグイン（Bubble Display と共通）
 - 形: `AssistantHost { registerTool({name, description, inputSchema, run}), setContextProvider(fn), transport }`。道具はアプリのプラグインが登録する（例: plant-midi は「スケールを変える」「この電極の感度を上げる」、泡は「パターンを作る」）。
 - 実行は main 側の薄い中継（Claude API を呼ぶ）。キーは OS の保管庫か環境変数。道具の実行は画面側で、設定を変える道具は Undo の 1 手にする。
-- 置き場所: 最初はこのアプリ内で境界を分けて作り（`app/packages/assistant-chat`、アプリ名を入れない）、安定したら nodebase に別 PR で移す。Bubble Display のスレッドと型をそろえる（連絡済み）。
+- 置き場所: 最初はこのアプリ内で境界を分けて作り（`app/packages/assistant-chat`、アプリ名を入れない）、安定したら nodebase に別 PR で移す。Bubble Display のスレッドと型をそろえる（連絡済み）。合意した追加（12/15）: ①道具は「何を変えるか」の一覧を返し、人が押して適用する 2 段にできる ②1 回の指示で複数の道具を呼んでも取り消しは 1 つ ③実機へ送る道具は置かない（送信は各アプリのアーム機構を通す）。式言語は後で別の共有部品にする。
 
 ### 6. 段階
 1. **第 1 段階**: 疑似センサー＋実 MIDI 受信 → 音楽（内蔵シンセ・MIDI 出力）、センサーの値を見るパネル、保存。実機が無くても動く。
@@ -75,7 +75,7 @@ A PC app that receives sensor data over USB MIDI from several plant-midi boards 
 Webcam: standard browser API; monocular depth for one, calibrated triangulation for two or more. Depth cameras: browsers rarely expose depth, so a small bridge process streams frames over WebSocket as one `PointSource` kind. Model depends on what Akira owns (unknown). First run on a synthetic cloud; real cameras in stage 2.
 
 ### 5. Shared chat plugin
-`AssistantHost { registerTool, setContextProvider, transport }`; tools registered by each app's plugins. Built first inside this app behind a boundary (`app/packages/assistant-chat`, no app names), then moved into nodebase in a separate PR once stable. Types aligned with the Bubble Display thread.
+`AssistantHost { registerTool, setContextProvider, transport }`; tools registered by each app's plugins. Built first inside this app behind a boundary (`app/packages/assistant-chat`, no app names), then moved into nodebase in a separate PR once stable. Types aligned with the Bubble Display thread. Agreed additions (Bubble Display, 12/15): (1) a tool's `run` may return a list of proposed changes that a person applies (propose/apply two-step); (2) several tool calls from one instruction undo as one step; (3) no tool sends signals to hardware; sending goes through each app's arm mechanism. The expression language (value from x,y,z,t) will be a separate shared part later.
 
 ### 6. Stages
 1) simulated + real MIDI → music, sensor panel, save; 2) point-cloud mode + mounting overlay; 3) chat, OSC.
