@@ -5,6 +5,7 @@ import { newMapper, stepMapper, type MapperParams, type MapperState, type NoteEv
 import { publish } from "./bus";
 import { SCALES } from "./scales";
 import { sensorPanel } from "./panel";
+import { cloudPanel, SENSOR_NODE } from "./cloudPanel";
 
 const bundle = (name: string, def?: unknown): PortDef => ({ name, type: "bundle", default: def ?? new Float32Array(0) });
 // Note events travel on a "bundle" port (the base has a fixed port-type list); the value is a NoteEvent[].
@@ -57,10 +58,18 @@ const sinkNode: NodeTypeDef = {
   evaluate(c) { publish((c.inputs.notes as NoteEvent[]) ?? []); },
 };
 
+/** Marks where a sensor is mounted (millimetres, +Y up) and how far it senses (radius). Passes its value through; the Cloud panel lights the points around it. */
+const sensorPlace: NodeTypeDef = {
+  type: SENSOR_NODE, category: "Sensors", tags: ["source"], timeDependent: true,
+  params: [P("x", -700, -20000, 20000, "Position"), P("y", 400, -20000, 20000, "Position"), P("z", 500, -20000, 20000, "Position"), P("radius", 350, 10, 5000, "Footprint")],
+  inputs: () => [bundle("value", Float32Array.of(0))], outputs: () => [bundle("value")],
+  evaluate(c) { c.outputs.value = c.inputs.value as Float32Array; },
+};
+
 export const plantmidiPlugin: Plugin = {
   id: "plantmidi", version: "0.1.0",
   register(host) {
-    for (const n of [simSource, midiSource, notesNode, sinkNode]) host.registerNodeType(n);
-    host.registerPanel(sensorPanel);
+    for (const n of [simSource, midiSource, notesNode, sinkNode, sensorPlace]) host.registerNodeType(n);
+    host.registerPanel(sensorPanel); host.registerPanel(cloudPanel);
   },
 };

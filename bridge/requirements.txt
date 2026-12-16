@@ -1,0 +1,3 @@
+numpy
+websockets>=12
+pyk4a

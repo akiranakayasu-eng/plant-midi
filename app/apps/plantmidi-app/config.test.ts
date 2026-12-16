@@ -7,8 +7,8 @@ describe("plantmidi-app start graph", () => {
   beforeEach(() => removeSink("t"));
   it("registers the nodes and the sensors panel, and plays notes from the simulated sensor", () => {
     const registry = new Registry(); for (const p of plugins) registry.use(p);
-    expect(registry.panels.has("plantmidi.sensors")).toBe(true);
-    expect([...registry.nodeTypes.keys()].filter((k) => k.startsWith("plantmidi.")).length).toBe(4);
+    expect(registry.panels.has("plantmidi.sensors")).toBe(true); expect(registry.panels.has("plantmidi.cloud")).toBe(true);
+    expect([...registry.nodeTypes.keys()].filter((k) => k.startsWith("plantmidi.")).length).toBe(5);
     const got: NoteEvent[] = []; addSink({ id: "t", label: "t", send: (e) => got.push(...e) });
     const graph: Graph = { schemaVersion: 2, plugins: [], nodes: [], edges: [], groups: [], assets: [] };
     extend(graph);
