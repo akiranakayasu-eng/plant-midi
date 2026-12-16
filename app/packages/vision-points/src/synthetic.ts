@@ -4,13 +4,21 @@ import { transformFrame, poseFrom } from "./transform";
 
 const hash = (n: number) => { let x = Math.imul(n | 0, 0x9e3779b1) ^ 0x85ebca6b; x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d); x ^= x >>> 12; return ((x >>> 0) % 100000) / 100000; };
 
+/** Where the static object of the synthetic scene sits (mm). */
+export const STILL_POS: readonly [number, number, number] = [-700, 400, 500];
+
 /** World-space points of the scene at time t (seconds): a blob orbiting a point and a grid floor. Deterministic. */
 export function syntheticScene(t: number, n = 4000): PointFrame {
   const xyz = new Float32Array(n * 3), rgb = new Uint8Array(n * 3);
   const cx = 600 * Math.cos(t * 0.6), cz = 600 * Math.sin(t * 0.6);
   for (let i = 0; i < n; i++) {
-    const floor = i % 3 === 0;
-    if (floor) {
+    const floor = i % 3 === 0, still = i % 7 === 1;
+    if (still) {
+      // a static object (a pot with leaves) at STILL_POS: a squashed green cone of points
+      const h = hash(i * 5), a = hash(i * 5 + 1) * Math.PI * 2, r = (1 - h) * 260 * (0.4 + 0.6 * hash(i * 5 + 2));
+      xyz[3 * i] = STILL_POS[0] + r * Math.cos(a); xyz[3 * i + 1] = STILL_POS[1] - 350 + h * 650; xyz[3 * i + 2] = STILL_POS[2] + r * Math.sin(a);
+      rgb[3 * i] = 40 + Math.floor(hash(i) * 40); rgb[3 * i + 1] = 130 + Math.floor(hash(i + 1) * 80); rgb[3 * i + 2] = 60;
+    } else if (floor) {
       xyz[3 * i] = (hash(i * 3) - 0.5) * 3000; xyz[3 * i + 1] = 0; xyz[3 * i + 2] = (hash(i * 3 + 1) - 0.5) * 3000;
       rgb[3 * i] = rgb[3 * i + 1] = rgb[3 * i + 2] = 90 + Math.floor(hash(i) * 40);
     } else {
